@@ -4,15 +4,31 @@ import { ConfigService } from '@nestjs/config';
 import { ValidationPipe } from '@nestjs/common';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
   const configs = app.get(ConfigService);
+  const port = configs.get<number>('PORT', 3000);
+  const host = configs.get<string>('HOST', '127.0.0.1');
+  const is_development = configs.get<string>("IS_DEVELOPMENT", "false") == "true";
 
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
   app.useGlobalPipes(new ValidationPipe());
 
-  const port = configs.get<number>('PORT', 3000);
-  const host = configs.get<string>('HOST', '127.0.0.1');
+  if (is_development) {
+    const options = new DocumentBuilder()
+      .setTitle("Human Resource Manager")
+      .setDescription("This is Api documentation for HRM application - if you see this it means the project is in development mode.")
+      .setVersion('1.0')
+      .build();
+
+    let document = SwaggerModule.createDocument(app, options);
+
+    SwaggerModule.setup("/swagger", app, document);
+  }
+
   await app.listen(port);
   app.get(WINSTON_MODULE_NEST_PROVIDER).log(`Application "${configs.get('APP_NAME', "UNKNOWN")}" started on: ${host}:${port}`);
 }

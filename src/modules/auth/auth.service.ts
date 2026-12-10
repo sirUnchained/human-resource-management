@@ -28,7 +28,11 @@ export class AuthService {
             // hash password and create new user
             const hashedPass = await bcrypt.hash(password, 10);
             const newUser = this.userRepo.create({ email, mobile, password: hashedPass, role });
-            return await this.userRepo.save(newUser);
+            await this.userRepo.save(newUser);
+
+            // replace password
+            Object.assign(newUser, { password: "" });
+            return newUser;
         } catch (error: any) {
 
             // check if the error is from unique indexes
