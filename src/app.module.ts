@@ -5,6 +5,8 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import path from "node:path";
 import { DepartmentModule } from "./modules/departments/department.module.js";
+import { AuthModule } from "./modules/auth/auth.module.js";
+import { LoggerModule } from "./shared/modules/logger/logger.module.js";
 
 
 @Module({
@@ -14,6 +16,9 @@ import { DepartmentModule } from "./modules/departments/department.module.js";
       isGlobal: true,
       envFilePath: ".env"
     }),
+
+    // logger module
+    LoggerModule,
 
     // pg Database
     TypeOrmModule.forRootAsync({
@@ -36,7 +41,10 @@ import { DepartmentModule } from "./modules/departments/department.module.js";
     }),
 
     // Program modules
-    DepartmentModule
+    DepartmentModule,
+
+    AuthModule,
+
   ],
   controllers: [AppController],
   providers: [AppService],
