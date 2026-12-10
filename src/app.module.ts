@@ -4,6 +4,7 @@ import { AppService } from "./app.service.js";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import path from "node:path";
+import { DepartmentModule } from "./modules/departments/department.module.js";
 
 
 @Module({
@@ -26,13 +27,16 @@ import path from "node:path";
           password: configService.get<string>("DATABASE_PASSWORD"),
           database: configService.get<string>("DATABASE_NAME"),
           username: configService.get<string>("DATABASE_USERNAME"),
-          entities: [path.dirname(".") + "/**/*.entity{.ts,.js}"],
+          entities: [path.dirname(".") + "/modules/**/*.entity{.ts,.js}"],
           autoLoadEntities: true,
           synchronize: configService.get<string>("IS_DEVELOPMENT", "false") == "true",
           logging: configService.get<string>("IS_DEVELOPMENT", "false") == "true",
         }
       },
-    })
+    }),
+
+    // Program modules
+    DepartmentModule
   ],
   controllers: [AppController],
   providers: [AppService],

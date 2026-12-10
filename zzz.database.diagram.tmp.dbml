@@ -1,0 +1,7 @@
+Table Departments {
+    id int [pk, increment]
+    name varchar(256)
+    description varchar(512)
+    created_at timestamp
+    updated_at timestamp
+}
