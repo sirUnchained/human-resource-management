@@ -2,14 +2,14 @@ import { Injectable, BadRequestException, InternalServerErrorException, Logger, 
 import { InjectRepository } from "@nestjs/typeorm";
 import { IsNull, QueryFailedError, Repository } from "typeorm";
 import * as bcrypt from 'bcrypt';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from "@nestjs/config";
 
 import { User } from "./entity/user.entity.js";
 import { RefreshToken } from "./entity/refresh-token.entity.js";
 import { RegisterUserDto } from "./dto/register.dto.js";
 import { IRefreshToken } from "./types/auth-response.types.js";
 import { UserRolesEnum } from "../../shared/enums/roles.enum.js";
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from "@nestjs/config";
 
 @Injectable()
 export class AuthService {
@@ -79,7 +79,7 @@ export class AuthService {
 
     async validateUser(mobile: string, password: string): Promise<User> {
         try {
-            // get user (we used query builder because we disclude selecting it before)
+            // get user (we used query builder because we disclude selecting password column before)
             const user = await this.userRepo.createQueryBuilder("users")
                 .select("users")
                 .addSelect("users.password") // this selects password
