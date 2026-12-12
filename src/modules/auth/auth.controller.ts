@@ -1,8 +1,10 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiCreatedResponse, ApiBadRequestResponse } from "@nestjs/swagger";
+import { ApiTags, ApiOperation, ApiCreatedResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiNotFoundResponse } from "@nestjs/swagger";
 import { RegisterUserDto } from "./dto/register.dto.js";
 import { AuthService } from "./auth.service.js";
 import { User } from "./entity/user.entity.js";
+import { LoginDto } from "./dto/login.dto.js";
+import { RefreshTokenDto } from "./dto/refresh.dto.js";
 
 // /auth/
 @ApiTags("auth")
@@ -31,5 +33,43 @@ export class AuthController {
     @HttpCode(HttpStatus.CREATED)
     async registerUser(@Body() registerUserDto: RegisterUserDto): Promise<User> {
         return await this.authService.register(registerUserDto);
+    }
+
+    // POST /auth/login
+    @ApiOperation({
+        summary: "login user",
+        description:
+            "Creates new tokens and return them to client.",
+    })
+    @ApiBadRequestResponse({
+        description:
+            "Validation failed, or maybe password is wrong.",
+    })
+    @ApiNotFoundResponse({
+        description: "no user found."
+    })
+    @Post("/login")
+    @HttpCode(HttpStatus.OK)
+    async loginUser(@Body() loginDto: LoginDto) {
+        const user = await this.authService.validateUser(loginDto.mobile, loginDto.password);
+        return await this.authService.login(user);
+    }
+
+    // POST /auth/refresh
+    @ApiOperation({
+        summary: "refresh tokent rotate",
+        description:
+            "analysis the token and act as needed.",
+    })
+    @ApiBadRequestResponse({
+        description:
+            "Validation failed, or token is not ok.",
+    })
+    @ApiUnauthorizedResponse({
+        description: "token is not valid."
+    })
+    @Post("/refresh")
+    async refreshingTokens(@Body() refreshingTokenDto: RefreshTokenDto) {
+        return await this.authService.refreshToken(refreshingTokenDto.refreshToken);
     }
 }

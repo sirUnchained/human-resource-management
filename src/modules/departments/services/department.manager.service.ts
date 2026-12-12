@@ -25,7 +25,7 @@ export class DepartmentsManagerService {
     /** دریافت همه دپارتمان‌ها */
     async findAll(): Promise<Department[]> {
         return await this.departmentRepository.find({
-            order: { created_at: 'DESC' },
+            order: { createdAt: 'DESC' },
         });
     }
 

@@ -8,15 +8,15 @@ export class RefreshToken {
     @PrimaryGeneratedColumn()
     id: number;
 
-    @Column()
+    @Column({ unique: true })
     tokenHash: string;
 
     @CreateDateColumn()
-    created_at: Date;
+    createdAt: Date;
 
     @Column({ type: "timestamp", nullable: true })
-    revoked_at: Date | null;
+    revokedAt: Date | null;
 
-    @ManyToOne(() => User, user => user.refreshTokens)
+    @ManyToOne(() => User, user => user.refreshTokens, { onDelete: "CASCADE" })
     user: Relation<User>
 }

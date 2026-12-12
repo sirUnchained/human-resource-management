@@ -1,12 +1,15 @@
-import { Injectable, BadRequestException, InternalServerErrorException, Logger } from "@nestjs/common";
+import { Injectable, BadRequestException, InternalServerErrorException, Logger, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { QueryFailedError, Repository } from "typeorm";
+import { IsNull, QueryFailedError, Repository } from "typeorm";
 import * as bcrypt from 'bcrypt';
 
 import { User } from "./entity/user.entity.js";
 import { RefreshToken } from "./entity/refresh-token.entity.js";
 import { RegisterUserDto } from "./dto/register.dto.js";
+import { IRefreshToken } from "./types/auth-response.types.js";
 import { UserRolesEnum } from "../../shared/enums/roles.enum.js";
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from "@nestjs/config";
 
 @Injectable()
 export class AuthService {
@@ -15,7 +18,33 @@ export class AuthService {
     constructor(
         @InjectRepository(User) private readonly userRepo: Repository<User>,
         @InjectRepository(RefreshToken) private readonly refreshTokenRepo: Repository<RefreshToken>,
+        private readonly jwtService: JwtService,
+        private readonly configService: ConfigService
     ) { }
+
+    private isUniqueViolation(error: unknown): boolean {
+        return (
+            error instanceof QueryFailedError &&
+            typeof error.driverError?.code === "string" &&
+            (error.driverError.code as string) === "23505"
+        );
+    }
+
+    private generateAccessRefreshTokens(accessTokenPayload: object, refreshTokenPayload: object) {
+        // create access token
+        const accessTokenString = this.jwtService.sign(accessTokenPayload, {
+            secret: this.configService.get('JWT_ACCESS_SECRET'),
+            expiresIn: this.configService.get('JWT_ACCESS_EXPIRE'),
+        });
+
+        // create refresh token
+        const refreshTokenString = this.jwtService.sign(refreshTokenPayload, {
+            secret: this.configService.get('JWT_REFRESH_SECRET'),
+            expiresIn: this.configService.get('JWT_REFRESH_EXPIRE'),
+        });
+
+        return { accessTokenString, refreshTokenString }
+    }
 
     async register(registerDTO: RegisterUserDto): Promise<User> {
         const { email, mobile, password } = registerDTO;
@@ -37,22 +66,143 @@ export class AuthService {
 
             // check if the error is from unique indexes
             if (this.isUniqueViolation(error)) {
+                this.logger.debug("A new register stopped tho to duplicated fields.");
                 throw new BadRequestException(
                     "A user with this email or mobile number already exists.",
                 );
             }
 
             this.logger.error(error);
-            throw new InternalServerErrorException("something went wrong");
+            throw new InternalServerErrorException("something went wrong.");
         }
     }
 
-    private isUniqueViolation(error: unknown): boolean {
-        return (
-            error instanceof QueryFailedError &&
-            typeof error.driverError?.code === "string" &&
-            (error.driverError.code as string) === "23505"
-        );
+    async validateUser(mobile: string, password: string): Promise<User> {
+        try {
+            // get user (we used query builder because we disclude selecting it before)
+            const user = await this.userRepo.createQueryBuilder("users")
+                .select("users")
+                .addSelect("users.password") // this selects password
+                .where("users.mobile = :mobile", { mobile })
+                .getOne();
+            if (!user) {
+                throw new NotFoundException("No user found.");
+            }
+
+            // compare passwords
+            const hashedPass = await bcrypt.compare(password, user.password);
+            if (!hashedPass) {
+                throw new BadRequestException("The password is not correct.");
+            }
+
+            Object.assign(user, { password: "" });
+            return user;
+        } catch (error) {
+            if (error instanceof NotFoundException || error instanceof BadRequestException) {
+                this.logger.debug(error);
+                throw error;
+            }
+
+            this.logger.error(error);
+            throw new InternalServerErrorException("something went wrong.");
+        }
     }
 
+    async login(user: User): Promise<IRefreshToken> {
+        try {
+            // generate payloads and tokens
+            const accessTokenPayload = { sub: user.id, role: user.role };
+            const refreshTokenPayload = { sub: user.id };
+            const { accessTokenString, refreshTokenString } = this.generateAccessRefreshTokens(accessTokenPayload, refreshTokenPayload);
+
+            // hashing refresh token
+            const refreshTokenHashed = await bcrypt.hash(refreshTokenString, 10);
+
+            // save to database
+            const refreshToken = this.refreshTokenRepo.create({ tokenHash: refreshTokenHashed, user: user });
+            await this.refreshTokenRepo.save(refreshToken);
+
+            Object.assign(user, { password: "" });
+            return { accessToken: accessTokenString, refreshToken: refreshTokenString, user };
+        } catch (error) {
+            // check if the error is from unique indexes
+            if (this.isUniqueViolation(error)) {
+                this.logger.debug(error);
+                throw new BadRequestException(
+                    "An error accure in token generation, try again.",
+                );
+            }
+
+            this.logger.error(error);
+            throw new InternalServerErrorException("something went wrong.");
+        }
+    }
+
+    async refreshToken(providedRefreshToken: string): Promise<IRefreshToken> {
+        try {
+            // veryfy providedRefreshToken
+            const payload = await this.jwtService.verifyAsync(providedRefreshToken, {
+                secret: this.configService.get("JWT_REFRESH_SECRET"),
+            });
+
+            // get user id from providedRefreshToken
+            const userId: number = payload.sub;
+
+            // load user tokens which are not revoked
+            const storedTokens: RefreshToken[] = await this.refreshTokenRepo.find({
+                where: { user: { id: userId }, revokedAt: IsNull() },
+                relations: { user: true },
+            });
+
+            // find matching token 
+            let user: User | undefined;
+            let matchedRow: RefreshToken | undefined;
+            for (const stored of storedTokens) {
+                if (await bcrypt.compare(providedRefreshToken, stored.tokenHash)) {
+                    user = stored.user;
+                    matchedRow = stored;
+                    break;
+                }
+            }
+            if (!user || !matchedRow) {
+                throw new UnauthorizedException("Invalid refresh token.");
+            }
+
+            // Revoke the used token (which we call rotation)
+            matchedRow.revokedAt = new Date();
+            await this.refreshTokenRepo.save(matchedRow);
+
+            // regenerate tokens and set it into database
+            const { accessTokenString, refreshTokenString } =
+                this.generateAccessRefreshTokens(
+                    { sub: user.id, role: user.role },
+                    { sub: user.id },
+                );
+
+            const refreshTokenHashed = await bcrypt.hash(refreshTokenString, 10);
+            await this.refreshTokenRepo.save(
+                this.refreshTokenRepo.create({
+                    tokenHash: refreshTokenHashed,
+                    user,
+                }),
+            );
+
+            // done!
+            Object.assign(user, { password: "" });
+            return { accessToken: accessTokenString, refreshToken: refreshTokenString, user };
+        } catch (error: any) {
+            if (error.message.includes("jwt malformed")) {
+                this.logger.debug(error);
+                throw new BadRequestException("The refresh token is not valid");
+            }
+
+            if (error instanceof UnauthorizedException) {
+                this.logger.debug(error);
+                throw error;
+            }
+
+            this.logger.error(error);
+            throw new InternalServerErrorException("something went wrong.");
+        }
+    }
 }

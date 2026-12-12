@@ -22,10 +22,10 @@ export class User {
     role: UserRolesEnum;
 
     @CreateDateColumn()
-    created_at: Date;
+    createdAt: Date;
 
     @UpdateDateColumn()
-    updated_at: Date;
+    updatedAt: Date;
 
     @OneToMany(() => RefreshToken, refreshToken => refreshToken.user, { onDelete: "CASCADE" })
     refreshTokens: Relation<RefreshToken[]>

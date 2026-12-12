@@ -1,10 +1,23 @@
-import { IsEmail, IsString, MaxLength, MinLength } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
+import { IsEmail, IsString, Length, MaxLength, MinLength } from "class-validator";
 
 export class LoginDto {
-    @IsEmail()
-    @MaxLength(255)
-    email: string;
+    @ApiProperty({
+        description: "The user's mobile number. Must be exactly 11 characters and unique.",
+        example: "09123456789",
+        minLength: 11,
+        maxLength: 11,
+    })
+    @Length(11)
+    mobile: string;
 
+    @ApiProperty({
+        description: "The user's password. Minimum 8 characters.",
+        example: "P@ssw0rd!",
+        minLength: 8,
+        maxLength: 128,
+        writeOnly: true,
+    })
     @IsString()
     @MinLength(8)
     @MaxLength(128)
