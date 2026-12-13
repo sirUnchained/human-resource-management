@@ -205,4 +205,18 @@ export class AuthService {
             throw new InternalServerErrorException("something went wrong.");
         }
     }
+
+    async logout(userId: number) {
+        try {
+            await this.refreshTokenRepo.createQueryBuilder()
+                .update(RefreshToken)
+                .set({ revokedAt: () => 'NOW()' })
+                .where("userId = :id AND revokedAt IS NULL", { id: userId })
+                .execute();
+        } catch (error) {
+
+            this.logger.error(error);
+            throw new InternalServerErrorException("something went wrong.");
+        }
+    }
 }

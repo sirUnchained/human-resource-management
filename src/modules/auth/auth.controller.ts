@@ -1,5 +1,5 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from "@nestjs/common";
-import { ApiTags, ApiOperation, ApiCreatedResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiNotFoundResponse } from "@nestjs/swagger";
+import { Body, Controller, HttpCode, HttpStatus, Param, ParseIntPipe, Post } from "@nestjs/common";
+import { ApiTags, ApiOperation, ApiCreatedResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiNotFoundResponse, ApiParam } from "@nestjs/swagger";
 
 import { RegisterUserDto } from "./dto/register.dto.js";
 import { AuthService } from "./auth.service.js";
@@ -72,5 +72,20 @@ export class AuthController {
     @Post("/refresh")
     async refreshingTokens(@Body() refreshingTokenDto: RefreshTokenDto) {
         return await this.authService.refreshToken(refreshingTokenDto.refreshToken);
+    }
+
+    // POST /auth/logout/{userId}
+    @ApiOperation({
+        summary: "logout",
+        description:
+            "Logout from current session",
+    })
+    @ApiUnauthorizedResponse({
+        description: "token is not valid."
+    })
+    @ApiParam({ name: "userId", type: "number", required: true })
+    @Post("/logout/:userId")
+    async logout(@Param("userId", new ParseIntPipe()) userId: number) {
+        return await this.authService.logout(userId);
     }
 }
