@@ -63,3 +63,5 @@ pids
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 zzz.database.diagram.dbml
+src/modules/auth/guards/role.guard.ts
+src/modules/auth/decorators/role.decorator.ts

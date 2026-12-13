@@ -206,7 +206,7 @@ export class AuthService {
         }
     }
 
-    async logout(userId: number) {
+    async logout(userId: number): Promise<void> {
         try {
             await this.refreshTokenRepo.createQueryBuilder()
                 .update(RefreshToken)
@@ -217,6 +217,24 @@ export class AuthService {
 
             this.logger.error(error);
             throw new InternalServerErrorException("something went wrong.");
+        }
+    }
+
+    async findUserById(userId: number): Promise<User> {
+        try {
+            const user = await this.userRepo.findOneBy({ id: userId });
+            if (!user) {
+                throw new NotFoundException("User not found.");
+            }
+
+            return user;
+        } catch (error) {
+            if (error instanceof NotFoundException) {
+                throw error;
+            }
+
+            this.logger.error(error);
+            throw new InternalServerErrorException("Somthing went wrong.");
         }
     }
 }
