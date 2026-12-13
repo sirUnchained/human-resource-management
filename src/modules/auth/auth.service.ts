@@ -13,6 +13,7 @@ import { UserRolesEnum } from "../../shared/enums/roles.enum.js";
 
 @Injectable()
 export class AuthService {
+
     private readonly logger = new Logger(AuthService.name);
 
     constructor(
