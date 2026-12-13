@@ -7,6 +7,7 @@ import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 
 async function bootstrap() {
+  // variables
   const app = await NestFactory.create(AppModule);
 
   const configs = app.get(ConfigService);
@@ -14,9 +15,12 @@ async function bootstrap() {
   const host = configs.get<string>('HOST', '127.0.0.1');
   const is_development = configs.get<string>("IS_DEVELOPMENT", "false") == "true";
 
+  // global stuff
+  app.setGlobalPrefix("api/v1");
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
   app.useGlobalPipes(new ValidationPipe());
 
+  // if it is development then use swagger
   if (is_development) {
     const options = new DocumentBuilder()
       .setTitle("Human Resource Manager")
