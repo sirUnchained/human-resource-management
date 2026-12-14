@@ -6,6 +6,7 @@ import { AuthService } from "./auth.service.js";
 import { User } from "./entity/user.entity.js";
 import { LoginDto } from "./dto/login.dto.js";
 import { RefreshTokenDto } from "./dto/refresh.dto.js";
+import { PublicRoute } from "../../common/decorators/public.decorator.js";
 
 // /auth/
 @ApiTags("auth")
@@ -49,6 +50,7 @@ export class AuthController {
     @ApiNotFoundResponse({
         description: "no user found."
     })
+    @PublicRoute()
     @Post("/login")
     @HttpCode(HttpStatus.OK)
     async loginUser(@Body() loginDto: LoginDto) {

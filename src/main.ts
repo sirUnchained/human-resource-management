@@ -5,8 +5,9 @@ import { ValidationPipe } from '@nestjs/common';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { JwtAuthGuard } from './modules/auth/guards/jwt.guard.js';
-import { RoleGuard } from './modules/auth/guards/role.guard.js';
+import { JwtAuthGuard } from './common/guards/jwt.guard.js';
+import { RoleGuard } from './common/guards/role.guard.js';
+import { TransformResponseInterceptor } from './common/interceptors/transform.interceptor.js';
 
 async function bootstrap() {
   // variables
@@ -22,8 +23,9 @@ async function bootstrap() {
   app.setGlobalPrefix("api/v1");
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
   app.useGlobalPipes(new ValidationPipe());
-  app.useGlobalGuards(new JwtAuthGuard());
+  app.useGlobalGuards(new JwtAuthGuard(reflector));
   app.useGlobalGuards(new RoleGuard(reflector));
+  app.useGlobalInterceptors(new TransformResponseInterceptor());
 
   // if it is development then use swagger
   if (is_development) {
