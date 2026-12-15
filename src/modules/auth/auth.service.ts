@@ -112,7 +112,7 @@ export class AuthService {
     async login(user: User): Promise<IRefreshToken> {
         try {
             // check if there is any activated refresh token for user and revoke it
-            const activatedTokens = await this.refreshTokenRepo.find({ where: { user: { id: user.id }, revokedAt: IsNull() } });
+            const activatedTokens: RefreshToken[] = await this.refreshTokenRepo.find({ where: { user: { id: user.id }, revokedAt: IsNull() } });
             for (const token of activatedTokens) {
                 token.revokedAt = new Date();
             }

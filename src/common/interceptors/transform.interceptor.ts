@@ -15,20 +15,20 @@ export class TransformResponseInterceptor<T> implements NestInterceptor<T, Respo
     private getDefaultMessage(method: string, statusCode: number): string {
         const messages: Record<string, Record<number, string>> = {
             GET: {
-                200: 'اطلاعات با موفقیت دریافت شد',
+                200: 'Data retrieved successfully',
             },
             POST: {
-                201: 'رکورد با موفقیت ایجاد شد',
+                201: 'Created successfully',
             },
             PATCH: {
-                200: 'رکورد با موفقیت به‌روزرسانی شد',
+                200: 'Updated successfully',
             },
             PUT: {
-                200: 'رکورد با موفقیت به‌روزرسانی شد',
+                200: 'Updated successfully',
             },
             DELETE: {
-                200: 'رکورد با موفقیت حذف شد',
-                204: 'رکورد با موفقیت حذف شد',
+                200: 'Deleted successfully',
+                204: 'Deleted successfully',
             },
         };
 

@@ -16,8 +16,6 @@ export class JwtAuthGuard extends AuthGuard("jwt") {
             context.getClass(),
         ]);
 
-        console.log(isPublic); // undefind!
-
         if (isPublic) {
             return true;
         }
