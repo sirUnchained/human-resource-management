@@ -3,9 +3,14 @@ import { CreateDepartmentDto } from '../dto/create.dto.js';
 import { UpdateDepartmentDto } from '../dto/update.dto.js';
 import { Department } from '../entity/department.entity.js';
 import { DepartmentsManagerService } from '../services/department.manager.service.js';
+import { ApiBearerAuth } from '@nestjs/swagger';
+import { RequiredRoles } from '../../../common/decorators/role.decorator.js';
+import { UserRolesEnum } from '../../../shared/enums/roles.enum.js';
 
 
 // /manager/departments
+@ApiBearerAuth()
+@RequiredRoles(UserRolesEnum.MANAGER)
 @Controller('manager/departments')
 export class DepartmentsManagerController {
   constructor(private readonly departmentsService: DepartmentsManagerService) { }

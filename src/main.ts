@@ -33,6 +33,7 @@ async function bootstrap() {
       .setTitle("Human Resource Manager")
       .setDescription("This is Api documentation for HRM application - if you see this it means the project is in development mode.")
       .setVersion('1.0')
+      .addBearerAuth()
       .build();
 
     let document = SwaggerModule.createDocument(app, options);

@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Internal
 import { Reflector } from "@nestjs/core";
 import { Observable } from "rxjs";
 import { ROLES_KEY } from "../decorators/role.decorator.js";
+import { UserRolesEnum } from "../../shared/enums/roles.enum.js";
 
 @Injectable()
 export class RoleGuard implements CanActivate {
@@ -11,7 +12,7 @@ export class RoleGuard implements CanActivate {
     canActivate(context: ExecutionContext): boolean | Promise<boolean> | Observable<boolean> {
         try {
             // get requred roles to access route
-            const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
+            const requiredRoles = this.reflector.getAllAndOverride<UserRolesEnum[]>(ROLES_KEY, [
                 context.getHandler(),
                 context.getClass(),
             ]);
@@ -21,7 +22,8 @@ export class RoleGuard implements CanActivate {
 
             // get user data from context and compare with requred roles
             const userData = context.switchToHttp().getRequest().user;
-            if (requiredRoles.includes(userData.role)) {
+            const hasAccess = requiredRoles.includes(userData.role);
+            if (hasAccess) {
                 return true;
             }
 
