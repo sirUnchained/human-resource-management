@@ -1,0 +1,28 @@
+:root {
+    --bg: #0f172a;
+    --card: rgba(255, 255, 255, 0.04);
+    --primary: #6366f1;
+    --primary-2: #818cf8;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: rgba(255, 255, 255, 0.08);
+    --danger: #f87171;
+    --radius: 16px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HR Client — Redirecting</title>
+
+    <!-- Immediate redirect to the login page -->
+    <meta http-equiv="refresh" content="0; url=login.html" />
+
+    <style>
+        :root {
+            --bg-start: #0f172a;
+            --bg-end: #1e293b;
+            --accent: #38bdf8;
+            --accent-2: #818cf8;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at 20% 20%, var(--bg-end), var(--bg-start) 70%);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+
+        .redirect-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.25rem;
+            padding: 2.5rem 3rem;
+            border-radius: 1.25rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow:
+                0 20px 50px -20px rgba(0, 0, 0, 0.6),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            text-align: center;
+            max-width: 24rem;
+        }
+
+        .spinner {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--accent);
+            border-right-color: var(--accent-2);
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .title {
+            margin: 0;
+            font-size: 1.125rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+
+        .subtitle {
+            margin: 0;
+            font-size: 0.875rem;
+            color: var(--muted);
+        }
+
+        .fallback-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .fallback-link:hover,
+        .fallback-link:focus-visible {
+            color: var(--accent-2);
+            border-bottom-color: var(--accent-2);
+            outline: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .spinner {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="redirect-card" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <h1 class="title">Redirecting to the sign-in page…</h1>
+        <p class="subtitle">
+            If nothing happens, <a class="fallback-link" href="login.html">click here to continue</a>.
+        </p>
+    </main>
+</body>
+
+</html>

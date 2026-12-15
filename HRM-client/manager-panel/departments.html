@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Department Management</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="../utils/app.css" />
+
+    <!-- Role guard: runs before body paints to avoid a flash of protected content -->
+    <script>
+        (function () {
+            const role = localStorage.getItem('role');
+            const access = localStorage.getItem('accessToken');
+            const refresh = localStorage.getItem('refreshToken');
+
+            if (role !== 'manager' || (!access && !refresh)) {
+                window.__redirecting = true;
+                // NOTE: this file lives in manager-panel/, so ../login.html is the root page.
+                window.location.replace('../login.html');
+            }
+        })();
+    </script>
+
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+        }
+
+        body {
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at 20% 0%, #1e293b, #0f172a 70%);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        /* ---------- Header ---------- */
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            padding: 1.25rem 2rem;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+        }
+
+        header h1::before {
+            content: "";
+            width: 0.65rem;
+            height: 0.65rem;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            box-shadow: 0 0 12px var(--primary);
+        }
+
+        .back-link {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            padding: 0.5rem 0.875rem;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            transition: color 0.18s ease, border-color 0.18s ease;
+        }
+
+        .back-link:hover,
+        .back-link:focus-visible {
+            color: var(--text);
+            border-color: rgba(129, 140, 248, 0.4);
+            outline: none;
+        }
+
+        /* ---------- Main / card ---------- */
+
+        main {
+            padding: 2.5rem 2rem 3rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .card {
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 60px -30px rgba(0, 0, 0, 0.7);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+        }
+
+        .card-header strong {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        /* ---------- Buttons ---------- */
+
+        button {
+            font-family: inherit;
+            border: none;
+            border-radius: 10px;
+            padding: 0.625rem 0.9rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.1s ease, filter 0.18s ease,
+                background 0.18s ease, border-color 0.18s ease,
+                box-shadow 0.2s ease;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button:focus-visible {
+            outline: 2px solid var(--primary-2);
+            outline-offset: 2px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            color: #fff;
+            box-shadow: 0 10px 24px -12px var(--primary);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            border-color: rgba(129, 140, 248, 0.4);
+        }
+
+        .btn-danger {
+            background: rgba(248, 113, 113, 0.12);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.3);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #dc2626;
+            color: #fff;
+            border-color: transparent;
+        }
+
+        /* ---------- Table ---------- */
+
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 520px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 0.875rem 1rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.875rem;
+            vertical-align: middle;
+        }
+
+        th {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        tbody tr {
+            transition: background 0.15s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.025);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: nowrap;
+        }
+
+        .empty-cell {
+            text-align: center;
+            color: var(--muted);
+            padding: 2.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        /* ---------- Modal ---------- */
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: rgba(2, 6, 23, 0.7);
+            backdrop-filter: blur(6px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+
+        .modal-overlay.is-open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            width: 100%;
+            max-width: 420px;
+            padding: 1.75rem;
+            border-radius: var(--radius);
+            background: #131c31;
+            border: 1px solid var(--border);
+            box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+            transform: translateY(12px) scale(0.98);
+            transition: transform 0.22s ease;
+        }
+
+        .modal-overlay.is-open .modal {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal h2 {
+            margin: 0 0 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        label {
+            display: block;
+            margin-top: 0.875rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--muted);
+            letter-spacing: 0.02em;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            margin-top: 0.4rem;
+            padding: 0.7rem 0.8rem;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            resize: vertical;
+        }
+
+        input:focus,
+        textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.22);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.625rem;
+            margin-top: 1.5rem;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .modal-overlay,
+            .modal,
+            button,
+            tbody tr {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Department Management</h1>
+        <a class="back-link" href="../dashboard.html">&larr; Back to dashboard</a>
+    </header>
+
+    <main>
+        <section class="card">
+            <div class="card-header">
+                <strong>Departments</strong>
+                <button id="add-btn" type="button" class="btn-primary">Add department</button>
+            </div>
+
+            <div class="table-wrap">
+                <table aria-label="Departments">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Description</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="departments-table"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modal" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <h2 id="modal-title">Add department</h2>
+
+            <label for="dept-name">Department name</label>
+            <input id="dept-name" type="text" autocomplete="off" />
+
+            <label for="dept-desc">Description</label>
+            <textarea id="dept-desc" rows="3"></textarea>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" id="cancel-btn">Cancel</button>
+                <button type="button" class="btn-primary" id="save-btn">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../utils/api.js"></script>
+    <script src="../utils/toast.js"></script>
+    <script src="../utils/auth.js"></script>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // If the head guard already triggered a redirect, do nothing else.
+            if (window.__redirecting) return;
+
+            // ================= DOM refs =================
+            const overlay = document.getElementById('modal');
+            const modalTitle = document.getElementById('modal-title');
+            const nameInput = document.getElementById('dept-name');
+            const descInput = document.getElementById('dept-desc');
+            const saveBtn = document.getElementById('save-btn');
+            const cancelBtn = document.getElementById('cancel-btn');
+            const addBtn = document.getElementById('add-btn');
+            const tbody = document.getElementById('departments-table');
+
+            // ================= State =================
+            let departments = [];
+            let editingId = null;   // null = creating, otherwise the id being edited
+            let saving = false;     // guards against double-submit
+            let lastFocused = null; // for restoring focus after the modal closes
+
+            // ================= READ =================
+            async function fetchDepartments() {
+                try {
+                    const result = await apiRequest({
+                        url: '/manager/departments',
+                        method: 'GET',
+                        auth: true,
+                    });
+
+                    // Defensive: API may return a non-array or null data.
+                    departments = Array.isArray(result && result.data) ? result.data : [];
+                    renderTable();
+                } catch (e) {
+                    // API errors are already toasted by api.js (they carry a statusCode).
+                    // Network failures do not, so surface a message for those.
+                    if (!e || !e.statusCode) {
+                        showToast('Could not load departments. Please try again.', 'error');
+                    }
+                    departments = [];
+                    renderTable({ failed: true });
+                }
+            }
+
+            // ================= RENDER =================
+            function renderTable(opts = {}) {
+                tbody.replaceChildren();
+
+                if (opts.failed) {
+                    tbody.appendChild(emptyRow('Failed to load departments.'));
+                    return;
+                }
+
+                if (!departments.length) {
+                    tbody.appendChild(emptyRow('No departments yet.'));
+                    return;
+                }
+
+                for (const dep of departments) {
+                    tbody.appendChild(buildRow(dep));
+                }
+            }
+
+            function emptyRow(message) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 3;
+                td.className = 'empty-cell';
+                td.textContent = message;
+                tr.appendChild(td);
+                return tr;
+            }
+
+            function buildRow(dep) {
+                const tr = document.createElement('tr');
+
+                // Use textContent (never innerHTML) so user-supplied name/description
+                // cannot inject HTML or script.
+                const nameTd = document.createElement('td');
+                nameTd.textContent = dep.name != null ? String(dep.name) : '';
+
+                const descTd = document.createElement('td');
+                descTd.textContent = dep.description ? String(dep.description) : '—';
+
+                const actionsTd = document.createElement('td');
+                actionsTd.className = 'actions';
+                actionsTd.append(
+                    actionButton('Edit', 'edit', dep.id, 'btn-secondary'),
+                    actionButton('Delete', 'delete', dep.id, 'btn-danger')
+                );
+
+                tr.append(nameTd, descTd, actionsTd);
+                return tr;
+            }
+
+            function actionButton(label, action, id, className) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = className;
+                btn.textContent = label;
+                btn.dataset.action = action;
+                // Store the raw id on the element (DOM property assignment, no escaping
+                // needed and no risk of breaking the attribute).
+                btn.dataset.id = id == null ? '' : String(id);
+                return btn;
+            }
+
+            // Event delegation: one listener handles every row's Edit/Delete.
+            tbody.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+
+                const id = btn.dataset.id;
+                if (btn.dataset.action === 'edit') {
+                    editDepartment(id);
+                } else if (btn.dataset.action === 'delete') {
+                    deleteDepartment(id);
+                }
+            });
+
+            // ================= MODAL =================
+            function openModal() {
+                editingId = null;
+                modalTitle.textContent = 'Add department';
+                nameInput.value = '';
+                descInput.value = '';
+                showOverlay();
+            }
+
+            function showOverlay() {
+                lastFocused = document.activeElement;
+                overlay.classList.add('is-open');
+                overlay.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('modal-open');
+                // Focus after the paint so the browser actually moves focus.
+                requestAnimationFrame(() => nameInput.focus());
+            }
+
+            function closeModal() {
+                overlay.classList.remove('is-open');
+                overlay.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('modal-open');
+                editingId = null;
+
+                if (lastFocused && typeof lastFocused.focus === 'function') {
+                    lastFocused.focus();
+                }
+                lastFocused = null;
+            }
+
+            addBtn.addEventListener('click', openModal);
+            cancelBtn.addEventListener('click', closeModal);
+
+            // Click on the backdrop (not on the dialog) closes the modal.
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) closeModal();
+            });
+
+            // Escape closes the modal; Tab is trapped inside it.
+            overlay.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    closeModal();
+                    return;
+                }
+
+                if (e.key !== 'Tab') return;
+
+                const focusables = overlay.querySelectorAll(
+                    'button, input, textarea, select, [href], [tabindex]:not([tabindex="-1"])'
+                );
+                if (!focusables.length) return;
+
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            });
+
+            // ================= CREATE / UPDATE =================
+            async function saveDepartment() {
+                if (saving) return;
+
+                const name = nameInput.value.trim();
+                const description = descInput.value.trim();
+
+                if (!name) {
+                    showToast('Department name is required', 'error');
+                    nameInput.focus();
+                    return;
+                }
+
+                saving = true;
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Saving…';
+
+                try {
+                    if (editingId !== null) {
+                        await apiRequest({
+                            url: `/manager/departments/${encodeURIComponent(editingId)}`,
+                            method: 'PATCH',
+                            auth: true,
+                            body: { name, description },
+                        });
+                        showToast('Department updated', 'success');
+                    } else {
+                        await apiRequest({
+                            url: '/manager/departments',
+                            method: 'POST',
+                            auth: true,
+                            body: { name, description },
+                        });
+                        showToast('Department created', 'success');
+                    }
+
+                    closeModal();
+                    fetchDepartments();
+                } catch (e) {
+                    if (!e || !e.statusCode) {
+                        showToast('Network error. Please try again.', 'error');
+                    }
+                    // API errors were already toasted by api.js.
+                } finally {
+                    saving = false;
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save';
+                }
+            }
+
+            saveBtn.addEventListener('click', saveDepartment);
+
+            // ================= EDIT =================
+            function editDepartment(id) {
+                // Compare as strings: the id from the DOM is always a string, while the
+                // one from the API might be a number.
+                const dep = departments.find(d => String(d.id) === String(id));
+                if (!dep) return;
+
+                editingId = dep.id;
+                modalTitle.textContent = 'Edit department';
+                nameInput.value = dep.name != null ? String(dep.name) : '';
+                descInput.value = dep.description != null ? String(dep.description) : '';
+                showOverlay();
+            }
+
+            // ================= DELETE =================
+            async function deleteDepartment(id) {
+                const dep = departments.find(d => String(d.id) === String(id));
+                const label = dep && dep.name
+                    ? `Delete "${dep.name}"?`
+                    : 'Delete this department?';
+
+                if (!confirm(label)) return;
+
+                try {
+                    await apiRequest({
+                        url: `/manager/departments/${encodeURIComponent(id)}`,
+                        method: 'DELETE',
+                        auth: true,
+                    });
+                    showToast('Department deleted', 'success');
+                    fetchDepartments();
+                } catch (e) {
+                    if (!e || !e.statusCode) {
+                        showToast('Network error. Please try again.', 'error');
+                    }
+                }
+            }
+
+            // ================= INIT =================
+            fetchDepartments();
+        })();
+    </script>
+
+</body>
+
+</html>

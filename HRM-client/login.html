@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Sign in to HR</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./utils/app.css" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at 20% 20%, #1e293b, #0f172a 70%);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 380px;
+            padding: 2rem 1.75rem;
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow:
+                0 25px 60px -25px rgba(0, 0, 0, 0.65),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            margin: 0 0 1.5rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+            text-align: center;
+            letter-spacing: 0.01em;
+        }
+
+        .roles {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.25rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            margin-bottom: 1.25rem;
+        }
+
+        .role {
+            flex: 1;
+            text-align: center;
+            padding: 0.625rem;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--muted);
+            transition: background 0.2s ease, color 0.2s ease;
+            user-select: none;
+        }
+
+        .role:hover {
+            color: var(--text);
+        }
+
+        .role.active {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 6px 16px -6px var(--primary);
+        }
+
+        label {
+            display: block;
+            margin-top: 0.875rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--muted);
+            letter-spacing: 0.02em;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem 0.875rem;
+            margin-top: 0.4rem;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input::placeholder {
+            color: rgba(148, 163, 184, 0.6);
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25);
+        }
+
+        button {
+            margin-top: 1.5rem;
+            width: 100%;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.02em;
+            transition: transform 0.1s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            box-shadow: 0 10px 24px -10px var(--primary);
+        }
+
+        button:hover {
+            filter: brightness(1.08);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error {
+            display: none;
+            margin-top: 0.875rem;
+            font-size: 0.85rem;
+            color: var(--danger);
+            text-align: center;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            button,
+            input,
+            .role {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="login-box">
+        <h1>Sign in to HR</h1>
+
+        <div class="roles" role="tablist" aria-label="Account type">
+            <div class="role active" data-role="employee" role="tab" aria-selected="true">Employee</div>
+            <div class="role" data-role="manager" role="tab" aria-selected="false">Manager</div>
+        </div>
+
+        <label for="mobile">Mobile number</label>
+        <input type="text" id="mobile" inputmode="tel" autocomplete="username" placeholder="09xxxxxxxxx" />
+
+        <label for="password">Password</label>
+        <input type="password" id="password" autocomplete="current-password" />
+
+        <button type="button" onclick="login()">Sign in</button>
+
+        <div class="error" id="error">Invalid credentials</div>
+    </main>
+
+    <script src="./utils/api.js"></script>
+    <script src="./utils/toast.js"></script>
+    <script src="./utils/auth.js"></script>
+
+    <script>
+        let selectedRole = 'employee';
+
+        document.querySelectorAll('.role').forEach(el => {
+            el.addEventListener('click', () => {
+                document.querySelectorAll('.role').forEach(r => {
+                    r.classList.remove('active');
+                    r.setAttribute('aria-selected', 'false');
+                });
+                el.classList.add('active');
+                el.setAttribute('aria-selected', 'true');
+                selectedRole = el.dataset.role;
+            });
+        });
+
+        async function login() {
+            const mobile = document.getElementById('mobile').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            // Basic client-side validation
+            if (!mobile || !password) {
+                showToast('Please enter your mobile number and password', 'error');
+                return;
+            }
+
+            try {
+                // Send login request to the API
+                const result = await loginRequest({
+                    mobile,
+                    password,
+                    role: selectedRole
+                });
+
+                // Successful login
+                if (result?.success && result?.data) {
+                    localStorage.removeItem('accessToken');
+                    localStorage.removeItem('refreshToken');
+                    localStorage.removeItem('role');
+
+                    // Store the new session
+                    localStorage.setItem('accessToken', result.data.accessToken);
+                    localStorage.setItem('refreshToken', result.data.refreshToken);
+                    localStorage.setItem('role', result.data.role);
+
+                    showToast('Signed in successfully', 'success');
+
+                    // Small delay for a smoother transition
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 800);
+                } else {
+                    showToast('Sign-in failed', 'error');
+                }
+
+            } catch (error) {
+                // Errors are already handled in api.js:
+                // - the error is handled there
+                // - toast notifications are shown there
+                console.error('Login failed:', error);
+            }
+        }
+    </script>
+
+</body>
+
+</html>

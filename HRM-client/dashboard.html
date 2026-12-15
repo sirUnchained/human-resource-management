@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>HR Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./utils/app.css" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 0%, #1e293b, #0f172a 70%);
+            color: var(--text);
+            min-height: 100vh;
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        }
+
+        /* ---------- Header ---------- */
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            padding: 1.25rem 2rem;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+        }
+
+        header h1::before {
+            content: "";
+            width: 0.65rem;
+            height: 0.65rem;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            box-shadow: 0 0 12px var(--primary);
+        }
+
+        .role-switch {
+            font-size: 0.85rem;
+            color: var(--muted);
+            padding: 0.5rem 0.875rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .role-switch strong {
+            color: var(--text);
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        /* ---------- Main ---------- */
+
+        main {
+            padding: 2.5rem 2rem 3rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.25rem;
+        }
+
+        /* ---------- Module card ---------- */
+
+        .module {
+            position: relative;
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            overflow: hidden;
+        }
+
+        /* subtle gradient glow on hover */
+        .module::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(500px circle at var(--mx, 50%) var(--my, 0%),
+                    rgba(129, 140, 248, 0.12),
+                    transparent 40%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .module:hover {
+            transform: translateY(-2px);
+            border-color: rgba(129, 140, 248, 0.35);
+            box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.6);
+        }
+
+        .module:hover::before {
+            opacity: 1;
+        }
+
+        .module-title {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+
+        .module-title::before {
+            content: "";
+            width: 0.5rem;
+            height: 0.5rem;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            box-shadow: 0 0 10px var(--primary);
+            flex-shrink: 0;
+        }
+
+        /* ---------- Submodule pills ---------- */
+
+        .submodules {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .submodule {
+            padding: 0.5rem 0.875rem;
+            border-radius: 999px;
+            background: rgba(99, 102, 241, 0.12);
+            color: var(--primary-2);
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-decoration: none;
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .submodule:hover,
+        .submodule:focus-visible {
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            color: #fff;
+            border-color: transparent;
+            transform: translateY(-1px);
+            outline: none;
+        }
+
+        /* ---------- Footer ---------- */
+
+        footer {
+            margin-top: 2.5rem;
+            font-size: 0.75rem;
+            color: var(--muted);
+            text-align: center;
+            letter-spacing: 0.04em;
+        }
+
+        /* ---------- Empty state ---------- */
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 3rem 1.5rem;
+            border-radius: var(--radius);
+            border: 1px dashed var(--border);
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        /* ---------- Reduced motion ---------- */
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .module,
+            .module::before,
+            .submodule {
+                transition: none;
+            }
+
+            .module:hover {
+                transform: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>HR System Dashboard</h1>
+        <div class="role-switch">
+            Active role: <strong id="role">—</strong>
+        </div>
+    </header>
+
+    <main>
+        <section class="dashboard" id="dashboard"></section>
+        <footer>HR System &bull; Vanilla JS Dashboard</footer>
+    </main>
+
+    <script>
+        // Active user role (later this comes from the JWT or API)
+        const role = localStorage.getItem('role') || 'employee'; // employee | manager
+        document.getElementById('role').innerText = role;
+
+        const modules = {
+            employee: [
+                {
+                    title: 'Attendance',
+                    items: [
+                        { label: 'Clock In / Out', link: 'employee-panel/attendance.html' },
+                        { label: 'Attendance Report', link: 'employee-panel/attendance.html' }
+                    ]
+                },
+                {
+                    title: 'Payroll',
+                    items: [
+                        { label: 'Payslip', link: 'employee-panel/payroll.html' },
+                        { label: 'Leave Requests', link: 'employee-panel/leaves.html' }
+                    ]
+                }
+            ],
+
+            manager: [
+                {
+                    title: 'Personnel Management',
+                    items: [
+                        { label: 'Employee Profiles', link: '/employee/profile' },
+                        { label: 'Contracts', link: '/employee/documents' },
+                        { label: 'Departments & Org Units', link: 'manager-panel/departments.html' }
+                    ]
+                },
+                {
+                    title: 'Attendance',
+                    items: [
+                        { label: 'Overview Report', link: '/manager/attendance' }
+                    ]
+                }
+            ]
+        };
+
+        const dashboard = document.getElementById('dashboard');
+        const items = modules[role];
+
+        if (!items) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.innerText = 'No modules available for this role.';
+            dashboard.appendChild(empty);
+        } else {
+            items.forEach(module => {
+                const card = document.createElement('div');
+                card.className = 'module';
+
+                const title = document.createElement('div');
+                title.className = 'module-title';
+                title.innerText = module.title;
+
+                const sub = document.createElement('div');
+                sub.className = 'submodules';
+
+                module.items.forEach(item => {
+                    const a = document.createElement('a');
+                    a.className = 'submodule';
+                    a.href = item.link;
+                    a.innerText = item.label;
+                    sub.appendChild(a);
+                });
+
+                card.appendChild(title);
+                card.appendChild(sub);
+                dashboard.appendChild(card);
+            });
+
+            // Cursor-following glow on each card (progressive enhancement)
+            if (window.matchMedia('(hover: hover)').matches) {
+                document.querySelectorAll('.module').forEach(card => {
+                    card.addEventListener('mousemove', e => {
+                        const rect = card.getBoundingClientRect();
+                        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+                        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+                    });
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>

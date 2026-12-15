@@ -19,6 +19,12 @@ async function bootstrap() {
   const host = configs.get<string>('HOST', '127.0.0.1');
   const is_development = configs.get<string>("IS_DEVELOPMENT", "false") == "true";
 
+  // app cors policy
+  app.enableCors({
+    origin: true,
+    credential: true
+  });
+
   // global stuff
   app.setGlobalPrefix("api/v1");
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));

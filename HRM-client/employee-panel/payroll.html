@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Payroll</title>
+    <link rel="stylesheet" href="../utils/app.css" />
+
+    <!-- Role guard: runs before the body paints -->
+    <script>
+        (function () {
+            const role = localStorage.getItem('role');
+            const access = localStorage.getItem('accessToken');
+            const refresh = localStorage.getItem('refreshToken');
+            if (role !== 'employee' || (!access && !refresh)) {
+                window.__redirecting = true;
+                window.location.replace('../login.html');
+            }
+        })();
+    </script>
+
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+        }
+
+        body {
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at 20% 0%, #1e293b, #0f172a 70%);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        /* ---------- Header ---------- */
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            padding: 1.25rem 2rem;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+        }
+
+        header h1::before {
+            content: "";
+            width: 0.65rem;
+            height: 0.65rem;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            box-shadow: 0 0 12px var(--primary);
+        }
+
+        .back-link {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            padding: 0.5rem 0.875rem;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            transition: color 0.18s ease, border-color 0.18s ease;
+        }
+
+        .back-link:hover,
+        .back-link:focus-visible {
+            color: var(--text);
+            border-color: rgba(129, 140, 248, 0.4);
+            outline: none;
+        }
+
+        /* ---------- Main / table ---------- */
+
+        main {
+            padding: 2.5rem 2rem 3rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            box-shadow: 0 25px 60px -30px rgba(0, 0, 0, 0.7);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 560px;
+        }
+
+        th,
+        td {
+            padding: 0.9rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.875rem;
+            vertical-align: middle;
+        }
+
+        th {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        tbody tr {
+            transition: background 0.15s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.025);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .num {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+        }
+
+        .btn-view {
+            font-family: inherit;
+            border: none;
+            border-radius: 10px;
+            padding: 0.55rem 0.95rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--primary-2));
+            box-shadow: 0 10px 24px -14px var(--primary);
+            transition: transform 0.1s ease, filter 0.18s ease;
+        }
+
+        .btn-view:hover {
+            filter: brightness(1.08);
+        }
+
+        .btn-view:active {
+            transform: translateY(1px);
+        }
+
+        .btn-view:focus-visible {
+            outline: 2px solid var(--primary-2);
+            outline-offset: 2px;
+        }
+
+        .empty {
+            text-align: center;
+            color: var(--muted);
+            padding: 2.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        /* ---------- Modal ---------- */
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: rgba(2, 6, 23, 0.72);
+            backdrop-filter: blur(6px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+
+        .modal.is-open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            position: relative;
+            width: 100%;
+            max-width: 1000px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            background: #131c31;
+            border: 1px solid var(--border);
+            box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+            transform: translateY(12px) scale(0.98);
+            transition: transform 0.22s ease;
+        }
+
+        .modal.is-open .modal-content {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .modal-toolbar h2 {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--muted);
+            letter-spacing: 0.02em;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-ghost {
+            font-family: inherit;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 0.5rem 0.875rem;
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: border-color 0.18s ease, background 0.18s ease;
+        }
+
+        .btn-ghost:hover {
+            border-color: rgba(129, 140, 248, 0.4);
+        }
+
+        .btn-ghost:focus-visible {
+            outline: 2px solid var(--primary-2);
+            outline-offset: 2px;
+        }
+
+        /* ---------- Payslip (printed-paper look) ---------- */
+
+        .payslip {
+            background: #fff;
+            color: #111827;
+            border: 2px solid #111827;
+            border-radius: 6px;
+            padding: 0.75rem;
+            font-size: 0.82rem;
+        }
+
+        .ps-header {
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.05rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid #111827;
+            margin-bottom: 0.75rem;
+        }
+
+        .ps-info {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border: 2px solid #111827;
+            background: #e5e7eb;
+            font-size: 0.78rem;
+        }
+
+        .ps-info div {
+            padding: 0.5rem 0.6rem;
+            border-right: 1px solid #111827;
+            border-bottom: 1px solid #111827;
+        }
+
+        .ps-info div:nth-child(3n) {
+            border-right: none;
+        }
+
+        .ps-info div:nth-last-child(-n+3) {
+            border-bottom: none;
+        }
+
+        .ps-table {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            border: 2px solid #111827;
+            border-top: none;
+        }
+
+        .ps-col {
+            padding: 0.6rem;
+            border-right: 1px solid #111827;
+            min-height: 220px;
+        }
+
+        .ps-col:last-child {
+            border-right: none;
+        }
+
+        .ps-col h4 {
+            margin: 0 0 0.6rem;
+            text-align: center;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid #111827;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-bottom: 0.4rem;
+            font-size: 0.78rem;
+        }
+
+        .row span:last-child {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .ps-footer {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0.5rem;
+            border: 2px solid #111827;
+            border-top: none;
+            background: #e5e7eb;
+            padding: 0.6rem 0.75rem;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        .ps-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid #111827;
+            border-top: none;
+            padding: 0.75rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+            background: #fff;
+        }
+
+        /* ---------- Print ---------- */
+
+        @media print {
+            body {
+                background: #fff;
+            }
+
+            header,
+            main,
+            .modal-toolbar {
+                display: none !important;
+            }
+
+            .modal {
+                position: static;
+                inset: auto;
+                display: block;
+                padding: 0;
+                background: none;
+                backdrop-filter: none;
+                opacity: 1;
+                visibility: visible;
+            }
+
+            .modal-content {
+                max-width: none;
+                max-height: none;
+                overflow: visible;
+                padding: 0;
+                border: none;
+                background: none;
+                box-shadow: none;
+                transform: none;
+            }
+
+            .payslip {
+                border-width: 1px;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .ps-info {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .ps-info div:nth-child(3n) {
+                border-right: 1px solid #111827;
+            }
+
+            .ps-info div:nth-child(2n) {
+                border-right: none;
+            }
+
+            .ps-info div:nth-last-child(-n+3) {
+                border-bottom: 1px solid #111827;
+            }
+
+            .ps-info div:last-child {
+                border-bottom: none;
+            }
+
+            .ps-table {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .ps-col:nth-child(2n) {
+                border-right: none;
+            }
+
+            .ps-col:nth-child(-n+2) {
+                border-bottom: 1px solid #111827;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .modal,
+            .modal-content,
+            button,
+            tbody tr {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Payroll</h1>
+        <a class="back-link" href="../dashboard.html">&larr; Back to dashboard</a>
+    </header>
+
+    <main>
+        <div class="table-wrap">
+            <table aria-label="Payslips">
+                <thead>
+                    <tr>
+                        <th scope="col">Employee</th>
+                        <th scope="col">Month</th>
+                        <th scope="col">Year</th>
+                        <th scope="col">Net pay</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="payslips-table"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Payslip modal -->
+    <div class="modal" id="modal" aria-hidden="true">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="payslip-heading">
+            <div class="modal-toolbar">
+                <h2 id="payslip-heading">Payslip</h2>
+                <div class="toolbar-actions">
+                    <button type="button" class="btn-ghost" id="print-btn">Print</button>
+                    <button type="button" class="btn-ghost" id="close-btn">Close</button>
+                </div>
+            </div>
+
+            <div class="payslip" id="payslip"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            if (window.__redirecting) return;
+
+            // ================= Data =================
+            // Demo data. Replace `payslips` with an API response when wiring the backend.
+            const payslips = [
+                {
+                    id: 1,
+                    employeeName: 'Ali Zamani',
+                    personnelCode: '10210',
+                    jobTitle: 'Deputy CEO',
+                    costCenter: 'Management Office',
+                    accountNumber: '305662705',
+                    month: 'Mordad',
+                    year: '1401',
+                    benefits: [
+                        { label: 'Base salary', amount: 221287421 },
+                        { label: 'Housing allowance', amount: 10695000 },
+                        { label: 'Child allowance', amount: 8505368 },
+                        { label: 'Overtime pay', amount: 11067356 },
+                    ],
+                    other: [
+                        { label: 'Overtime', value: '19:04' },
+                        { label: 'Friday work', value: '1:15' },
+                        { label: 'Effective workdays', value: '31' },
+                    ],
+                    deductions: [
+                        { label: 'Social security', amount: 20474761 },
+                        { label: 'Income tax', amount: 28898727 },
+                    ],
+                    loans: [
+                        { label: 'Health insurance loan', amount: 1465500, isInstallment: true },
+                        { label: 'Remaining balance', amount: 8793000, isInstallment: false },
+                    ],
+                },
+            ];
+
+            // ================= DOM refs =================
+            const tableBody = document.getElementById('payslips-table');
+            const modal = document.getElementById('modal');
+            const payslipEl = document.getElementById('payslip');
+            const closeBtn = document.getElementById('close-btn');
+            const printBtn = document.getElementById('print-btn');
+
+            let lastFocused = null;
+            let currentPayslip = null;
+
+            // ================= Formatting =================
+            const numberFmt = new Intl.NumberFormat('en-US');
+
+            function money(n) {
+                const num = Number(n);
+                return Number.isFinite(num) ? numberFmt.format(num) : '—';
+            }
+
+            // ================= Totals =================
+            // Footer totals and net pay are derived from the line items so the
+            // payslip is always internally consistent (the old hardcoded numbers
+            // did not add up).
+            function computeTotals(p) {
+                const totalBenefits = p.benefits.reduce((s, r) => s + Number(r.amount || 0), 0);
+                const totalDeductions = p.deductions.reduce((s, r) => s + Number(r.amount || 0), 0);
+                const totalLoanInstallments = p.loans
+                    .filter(r => r.isInstallment !== false)
+                    .reduce((s, r) => s + Number(r.amount || 0), 0);
+
+                const netPay = totalBenefits - totalDeductions - totalLoanInstallments;
+
+                return { totalBenefits, totalDeductions, totalLoanInstallments, netPay };
+            }
+
+            // ================= Table =================
+            function renderTable() {
+                const frag = document.createDocumentFragment();
+
+                if (!payslips.length) {
+                    const tr = document.createElement('tr');
+                    const td = document.createElement('td');
+                    td.colSpan = 5;
+                    td.className = 'empty';
+                    td.textContent = 'No payslips available.';
+                    tr.appendChild(td);
+                    frag.appendChild(tr);
+                    tableBody.replaceChildren(frag);
+                    return;
+                }
+
+                for (const p of payslips) {
+                    const { netPay } = computeTotals(p);
+
+                    const tr = document.createElement('tr');
+
+                    const nameTd = document.createElement('td');
+                    nameTd.textContent = p.employeeName || '—';
+
+                    const monthTd = document.createElement('td');
+                    monthTd.textContent = p.month || '—';
+
+                    const yearTd = document.createElement('td');
+                    yearTd.textContent = p.year || '—';
+
+                    const netTd = document.createElement('td');
+                    netTd.className = 'num';
+                    netTd.textContent = money(netPay);
+
+                    const actionsTd = document.createElement('td');
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn-view';
+                    btn.textContent = 'View payslip';
+                    btn.dataset.id = String(p.id);
+                    actionsTd.appendChild(btn);
+
+                    tr.append(nameTd, monthTd, yearTd, netTd, actionsTd);
+                    frag.appendChild(tr);
+                }
+
+                tableBody.replaceChildren(frag);
+            }
+
+            // Event delegation for the row buttons
+            tableBody.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-id]');
+                if (!btn) return;
+
+                const id = btn.dataset.id;
+                const record = payslips.find(p => String(p.id) === String(id));
+                if (record) openPayslip(record);
+            });
+
+            // ================= Payslip rendering =================
+            function buildRow(label, valueText) {
+                const row = document.createElement('div');
+                row.className = 'row';
+
+                const labelEl = document.createElement('span');
+                labelEl.textContent = label;
+
+                const valueEl = document.createElement('span');
+                valueEl.textContent = valueText;
+
+                row.append(labelEl, valueEl);
+                return row;
+            }
+
+            function buildColumn(title, rows) {
+                const col = document.createElement('div');
+                col.className = 'ps-col';
+
+                const h = document.createElement('h4');
+                h.textContent = title;
+                col.appendChild(h);
+
+                for (const r of rows) col.appendChild(r);
+                return col;
+            }
+
+            function renderPayslip(p) {
+                const { totalBenefits, totalDeductions, totalLoanInstallments, netPay } = computeTotals(p);
+
+                payslipEl.replaceChildren();
+
+                // Header
+                const header = document.createElement('div');
+                header.className = 'ps-header';
+                header.textContent = `Payslip — ${p.month || ''} ${p.year || ''}`.trim();
+                payslipEl.appendChild(header);
+
+                // Info grid
+                const info = document.createElement('div');
+                info.className = 'ps-info';
+
+                const infoFields = [
+                    ['Personnel code', p.personnelCode],
+                    ['Name', p.employeeName],
+                    ['Job title', p.jobTitle],
+                    ['Cost center', p.costCenter],
+                    ['Account number', p.accountNumber],
+                ];
+
+                for (const [label, value] of infoFields) {
+                    const cell = document.createElement('div');
+                    cell.textContent = `${label}: ${value ?? '—'}`;
+                    info.appendChild(cell);
+                }
+
+                payslipEl.appendChild(info);
+
+                // Four-column table
+                const table = document.createElement('div');
+                table.className = 'ps-table';
+
+                table.appendChild(buildColumn('Benefits',
+                    p.benefits.map(r => buildRow(r.label, money(r.amount)))));
+
+                table.appendChild(buildColumn('Other',
+                    p.other.map(r => buildRow(r.label, r.value))));
+
+                table.appendChild(buildColumn('Deductions',
+                    p.deductions.map(r => buildRow(r.label, money(r.amount)))));
+
+                table.appendChild(buildColumn('Loan',
+                    p.loans.map(r => buildRow(r.label, money(r.amount)))));
+
+                payslipEl.appendChild(table);
+
+                // Footer totals
+                const footer = document.createElement('div');
+                footer.className = 'ps-footer';
+
+                const footerItems = [
+                    `Total benefits: ${money(totalBenefits)}`,
+                    `Total deductions: ${money(totalDeductions)}`,
+                    `Total loan installments: ${money(totalLoanInstallments)}`,
+                ];
+
+                for (const text of footerItems) {
+                    const div = document.createElement('div');
+                    div.textContent = text;
+                    footer.appendChild(div);
+                }
+                payslipEl.appendChild(footer);
+
+                // Net pay
+                const bottom = document.createElement('div');
+                bottom.className = 'ps-bottom';
+
+                const netLabel = document.createElement('span');
+                netLabel.textContent = 'Net pay';
+
+                const netValue = document.createElement('span');
+                netValue.className = 'num';
+                netValue.textContent = money(netPay);
+
+                bottom.append(netLabel, netValue);
+                payslipEl.appendChild(bottom);
+            }
+
+            // ================= Modal =================
+            function openPayslip(record) {
+                currentPayslip = record;
+                renderPayslip(record);
+
+                lastFocused = document.activeElement;
+                modal.classList.add('is-open');
+                modal.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('modal-open');
+
+                requestAnimationFrame(() => closeBtn.focus());
+            }
+
+            function closeModal() {
+                modal.classList.remove('is-open');
+                modal.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('modal-open');
+                currentPayslip = null;
+
+                if (lastFocused && typeof lastFocused.focus === 'function') {
+                    lastFocused.focus();
+                }
+                lastFocused = null;
+            }
+
+            closeBtn.addEventListener('click', closeModal);
+
+            // Click outside the dialog closes it
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+
+            // Escape closes; Tab stays inside the dialog
+            modal.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    closeModal();
+                    return;
+                }
+
+                if (e.key !== 'Tab') return;
+
+                const focusables = modal.querySelectorAll(
+                    'button, input, textarea, select, [href], [tabindex]:not([tabindex="-1"])'
+                );
+                if (!focusables.length) return;
+
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            });
+
+            printBtn.addEventListener('click', () => window.print());
+
+            // ================= Init =================
+            renderTable();
+        })();
+    </script>
+
+</body>
+
+</html>
