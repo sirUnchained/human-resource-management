@@ -5,6 +5,7 @@ import path from "node:path";
 import { DepartmentModule } from "./modules/departments/department.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { LoggerModule } from "./shared/modules/logger/logger.module.js";
+import { AttendanceModule } from "./modules/attendance/attendance.module.js";
 
 
 @Module({
@@ -42,6 +43,8 @@ import { LoggerModule } from "./shared/modules/logger/logger.module.js";
     DepartmentModule,
 
     AuthModule,
+
+    AttendanceModule,
 
   ],
 })

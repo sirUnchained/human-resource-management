@@ -3,6 +3,7 @@ import type { Relation } from "typeorm";
 
 import { UserRolesEnum } from "../../../shared/enums/roles.enum.js";
 import { RefreshToken } from "./refresh-token.entity.js";
+import { Attendance } from "../../attendance/entity/attendance.entity.js";
 
 @Entity("users")
 export class User {
@@ -29,4 +30,7 @@ export class User {
 
     @OneToMany(() => RefreshToken, refreshToken => refreshToken.user, { onDelete: "CASCADE" })
     refreshTokens: Relation<RefreshToken[]>
+
+    @OneToMany(() => Attendance, att => att.user)
+    attendances: Relation<Attendance[]>
 }
