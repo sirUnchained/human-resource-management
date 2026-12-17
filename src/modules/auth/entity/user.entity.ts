@@ -4,6 +4,7 @@ import type { Relation } from "typeorm";
 import { UserRolesEnum } from "../../../shared/enums/roles.enum.js";
 import { RefreshToken } from "./refresh-token.entity.js";
 import { Attendance } from "../../attendance/entity/attendance.entity.js";
+import { Payroll } from "../../payroll/entity/payroll.entity.js";
 
 @Entity("users")
 export class User {
@@ -33,4 +34,7 @@ export class User {
 
     @OneToMany(() => Attendance, att => att.user)
     attendances: Relation<Attendance[]>
+
+    @OneToMany(() => Payroll, payroll => payroll.user)
+    payrolls: Relation<Payroll[]>
 }
