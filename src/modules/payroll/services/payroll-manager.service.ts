@@ -87,6 +87,11 @@ export class PayrollManagerService {
 
             return await this.payrollRepo.save(payroll);
         } catch (error) {
+            if (error instanceof NotFoundException) {
+                this.logger.debug(error);
+                throw error;
+            }
+
             this.logger.error(error);
             throw new InternalServerErrorException("Somthing went wrong");
         }
@@ -125,7 +130,7 @@ export class PayrollManagerService {
             const payroll = await this.payrollRepo.findOne({
                 where: { id },
                 relations: { user: true }
-            })
+            });
             if (!payroll) {
                 throw new NotFoundException("payroll not found.");
             }
@@ -143,7 +148,17 @@ export class PayrollManagerService {
     }
 
     async remove(id: number) {
-        const payroll = await this.findOne(id);
-        await this.payrollRepo.remove(payroll);
+        try {
+            const payroll = await this.findOne(id);
+            await this.payrollRepo.remove(payroll);
+        } catch (error) {
+            if (error instanceof NotFoundException) {
+                this.logger.debug(error);
+                throw error;
+            }
+
+            this.logger.error(error);
+            throw new InternalServerErrorException("Somthing went wrong");
+        }
     }
 }

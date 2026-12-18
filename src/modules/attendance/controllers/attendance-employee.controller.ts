@@ -10,11 +10,12 @@ import { FilterAttendanceDto } from "../dto/filter-attemdance.dto.js";
 
 
 @ApiBearerAuth()
-@RequiredRoles(UserRolesEnum.EMPLOYEE)
 @Controller('employee/attendance')
 export class AttendanceEmployeeController {
     constructor(private readonly attendanceService: AttendanceEmployeeService) { }
 
+    // POST employee/attendance/check-in
+    @RequiredRoles(UserRolesEnum.EMPLOYEE, UserRolesEnum.MANAGER)
     @Post('check-in')
     async checkIn(
         @Body() dto: CheckInOutDto,
@@ -23,6 +24,8 @@ export class AttendanceEmployeeController {
         return await this.attendanceService.checkIn(user.id, dto.j_date, dto.notes)
     }
 
+    // POST employee/attendance/check-out
+    @RequiredRoles(UserRolesEnum.EMPLOYEE, UserRolesEnum.MANAGER)
     @Post('check-out')
     async checkOut(
         @Body() dto: CheckInOutDto,
@@ -31,6 +34,8 @@ export class AttendanceEmployeeController {
         return await this.attendanceService.checkOut(user.id, dto.j_date, dto.notes)
     }
 
+    // GET employee/attendance/
+    @RequiredRoles(UserRolesEnum.MANAGER, UserRolesEnum.EMPLOYEE)
     @Get()
     async findMyAttendance(
         @Query() filters: FilterAttendanceDto,
