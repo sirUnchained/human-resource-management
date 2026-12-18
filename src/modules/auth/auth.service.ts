@@ -187,10 +187,9 @@ export class AuthService {
                     { sub: user.id },
                 );
 
-            const refreshTokenHashed = await bcrypt.hash(refreshTokenString, 10);
             await this.refreshTokenRepo.save(
                 this.refreshTokenRepo.create({
-                    tokenHash: refreshTokenHashed,
+                    tokenHash: refreshTokenString,
                     user,
                 }),
             );
