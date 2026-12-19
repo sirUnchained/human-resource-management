@@ -94,7 +94,7 @@ Ref: RefreshTokens.user_id > Users.id
 Ref: Attendances.user_id > Users.id
 Ref: Payrolls.user_id > Users.id
 
-Ref: Users.role_id - Roles.id
+Ref: Users.role_id > Roles.id
 // Ref: Permissions_Roles.role_id > Roles.id
 // Ref: Permissions_Roles.permission_id > Permissions.id
 Ref: Permissions_Users.user_id > Users.id

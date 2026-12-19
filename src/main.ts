@@ -8,12 +8,14 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { JwtAuthGuard } from './common/guards/jwt.guard.js';
 import { RoleGuard } from './common/guards/role.guard.js';
 import { TransformResponseInterceptor } from './common/interceptors/transform.interceptor.js';
+import { AuthService } from './modules/auth/services/auth.service.js';
 
 async function bootstrap() {
   // variables
   const app = await NestFactory.create(AppModule);
 
   const reflector = app.get(Reflector);
+  const authService = app.get(AuthService);
   const configs = app.get(ConfigService);
   const port = configs.get<number>('PORT', 3000);
   const host = configs.get<string>('HOST', '127.0.0.1');
@@ -30,7 +32,7 @@ async function bootstrap() {
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
   app.useGlobalPipes(new ValidationPipe());
   app.useGlobalGuards(new JwtAuthGuard(reflector));
-  app.useGlobalGuards(new RoleGuard(reflector));
+  app.useGlobalGuards(new RoleGuard(reflector, authService));
   app.useGlobalInterceptors(new TransformResponseInterceptor());
 
   // if it is development then use swagger

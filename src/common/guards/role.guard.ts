@@ -1,33 +1,40 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, InternalServerErrorException, Logger } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { Observable } from "rxjs";
+
 import { ROLES_KEY } from "../decorators/role.decorator.js";
 import { UserRolesEnum } from "../../shared/enums/roles.enum.js";
-import { User } from "../../modules/auth/entity/user.entity.js";
+import { AuthService } from "../../modules/auth/services/auth.service.js";
 
 @Injectable()
 export class RoleGuard implements CanActivate {
-    private readonly logger = new Logger();
+    private readonly logger = new Logger(RoleGuard.name);
+
     constructor(
-        private reflector: Reflector,
+        private readonly reflector: Reflector,
+        private readonly authService: AuthService,
     ) { }
 
-    canActivate(context: ExecutionContext): boolean | Promise<boolean> | Observable<boolean> {
+    async canActivate(context: ExecutionContext): Promise<boolean> {
         try {
-            // get requred roles to access route
+            // get required roles to access route
             const requiredRoles = this.reflector.getAllAndOverride<UserRolesEnum[]>(ROLES_KEY, [
                 context.getHandler(),
                 context.getClass(),
             ]);
-            if (!requiredRoles) {
+            if (!requiredRoles || requiredRoles.length === 0) {
                 return true;
             }
 
-            // get user data from context and compare with requred roles
-            const userData = context.switchToHttp().getRequest().user as User;
-            const userRole = userData?.role?.role_name;
-            const hasAccess = requiredRoles.includes(userRole as UserRolesEnum);
-            if (hasAccess) {
+            // get user id from the request
+            const request = context.switchToHttp().getRequest();
+            const userId = request.user?.id;
+
+            // fetch the user (and their role) from the database by id
+            const user = await this.authService.findUserById(userId);
+            const userRole = user?.role?.role_name as UserRolesEnum | undefined;
+
+            // compare fetched role with required roles
+            if (userRole && requiredRoles.includes(userRole)) {
                 return true;
             }
 
@@ -39,7 +46,7 @@ export class RoleGuard implements CanActivate {
             }
 
             this.logger.error(error);
-            throw new InternalServerErrorException("Somthing went wrong.");
+            throw new InternalServerErrorException("Something went wrong.");
         }
     }
 }

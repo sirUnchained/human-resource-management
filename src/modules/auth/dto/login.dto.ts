@@ -4,7 +4,7 @@ import { IsEmail, IsString, Length, MaxLength, MinLength } from "class-validator
 export class LoginDto {
     @ApiProperty({
         description: "The user's mobile number. Must be exactly 11 characters and unique.",
-        example: "09123456789",
+        example: "09121111111",
         minLength: 11,
         maxLength: 11,
     })
@@ -13,7 +13,7 @@ export class LoginDto {
 
     @ApiProperty({
         description: "The user's password. Minimum 8 characters.",
-        example: "P@ssw0rd!",
+        example: "11111111",
         minLength: 8,
         maxLength: 128,
         writeOnly: true,

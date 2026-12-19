@@ -12,6 +12,7 @@ import { Reflector } from "@nestjs/core";
 import { RoleGuard } from "../src/common/guards/role.guard.js";
 import { TransformResponseInterceptor } from "../src/common/interceptors/transform.interceptor.js";
 import { User } from "../src/modules/auth/entity/user.entity.js";
+import { AuthService } from "../src/modules/auth/services/auth.service.js";
 import { UserRolesEnum } from "../src/shared/enums/roles.enum.js";
 import request from "supertest";
 import { Attendance } from "../src/modules/attendance/entity/attendance.entity.js";
@@ -33,11 +34,12 @@ describe("Attendance (e2e)", () => {
         app = moduleFixture.createNestApplication();
 
         const reflector = app.get(Reflector);
+        const authService = app.get(AuthService);
         app.setGlobalPrefix("api/v1");
         app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
         app.useGlobalPipes(new ValidationPipe());
         app.useGlobalGuards(new JwtAuthGuard(reflector));
-        app.useGlobalGuards(new RoleGuard(reflector));
+        app.useGlobalGuards(new RoleGuard(reflector, authService));
         app.useGlobalInterceptors(new TransformResponseInterceptor());
         app.enableCors({ origin: true, credential: true });
 

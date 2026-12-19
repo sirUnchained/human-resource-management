@@ -12,6 +12,7 @@ import { IRefreshToken } from "../types/auth-response.types.js";
 import { UserRolesEnum } from "../../../shared/enums/roles.enum.js";
 import { Role } from "../../role/entity/role.entity.js";
 import { Permissions } from "../../permission/entity/permission.entity.js";
+import { RequiredRoles } from "../../../common/decorators/role.decorator.js";
 
 @Injectable()
 export class AuthService {
@@ -83,12 +84,12 @@ export class AuthService {
         } catch (error: any) {
 
             // check if the error is from unique indexes
-            if (this.isUniqueViolation(error)) {
-                this.logger.debug("A new register stopped tho to duplicated fields.");
-                throw new BadRequestException(
-                    "A user with this email or mobile number already exists.",
-                );
-            }
+            // if (this.isUniqueViolation(error)) {
+            //     this.logger.debug("A new register stopped tho to duplicated fields.");
+            //     throw new BadRequestException(
+            //         "A user with this email or mobile number already exists.",
+            //     );
+            // }
 
             this.logger.error(error);
             throw new InternalServerErrorException("something went wrong.");
