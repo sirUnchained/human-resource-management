@@ -10,7 +10,7 @@ Table Users {
 
 Table RefreshTokens {
     id int [pk, increment]
-    tokenHash varchar
+    tokenHash varchar [unique]
     created_at timestamp
     revoked_at timestamp [null]
     user_id int
@@ -18,10 +18,36 @@ Table RefreshTokens {
 
 Table Departments {
     id int [pk, increment]
-    name varchar(256)
-    description varchar(512)
+    name varchar(256) [not null]
+    description varchar(512) [not null]
     created_at timestamp
     updated_at timestamp
+}
+
+Table Attendances {
+    id int [pk, increment]
+    checkInTime timestamp [null]
+    checkOutTime timestamp [null]
+    j_date varchar(10) [not null]
+    notes text [null]
+    created_at timestamp
+    updated_at timestamp
+    user_id int
+}
+
+Table Payrolls {
+    id int [pk, increment]
+    salaryPeriod varchar(7) [not null]
+    baseSalary int [not null]
+    bonuses int [not null]
+    deduction int [not null]
+    totalAmount int [not null]
+    status PayrollStatusEnum
+    notes text [null]
+    paymentDate date [null]
+    created_at timestamp
+    updated_at timestamp
+    user_id int
 }
 
 enum UserRolesEnum {
@@ -29,4 +55,11 @@ enum UserRolesEnum {
     manager
 }
 
+enum PayrollStatusEnum {
+    pending
+    paid
+}
+
 Ref: RefreshTokens.user_id > Users.id
+Ref: Attendances.user_id > Users.id
+Ref: Payrolls.user_id > Users.id
