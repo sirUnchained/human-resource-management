@@ -8,6 +8,8 @@ import { LoggerModule } from "./shared/modules/logger/logger.module.js";
 import { AttendanceModule } from "./modules/attendance/attendance.module.js";
 import { PayRollModule } from "./modules/payroll/payroll.module.js";
 import { PermissionModule } from "./modules/permission/permission.module.js";
+import { RoleModule } from "./modules/role/roles.module.js";
+import { SeederModule } from "./modules/seeder/seeder.module.js";
 
 
 @Module({
@@ -43,14 +45,14 @@ import { PermissionModule } from "./modules/permission/permission.module.js";
 
     // Program modules
     DepartmentModule,
-
     AuthModule,
-
     AttendanceModule,
-
     PayRollModule,
+    PermissionModule,
+    RoleModule,
 
-    PermissionModule
+    // seeder
+    SeederModule,
 
   ],
 })

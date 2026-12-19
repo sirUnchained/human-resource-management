@@ -1,12 +1,12 @@
 import { Body, Controller, HttpCode, HttpStatus, Param, ParseIntPipe, Post } from "@nestjs/common";
 import { ApiTags, ApiOperation, ApiCreatedResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiNotFoundResponse, ApiParam } from "@nestjs/swagger";
 
-import { RegisterUserDto } from "./dto/register.dto.js";
-import { AuthService } from "./auth.service.js";
-import { User } from "./entity/user.entity.js";
-import { LoginDto } from "./dto/login.dto.js";
-import { RefreshTokenDto } from "./dto/refresh.dto.js";
-import { PublicRoute } from "../../common/decorators/public.decorator.js";
+import { RegisterUserDto } from "../dto/register.dto.js";
+import { AuthService } from "../services/auth.service.js";
+import { User } from "../entity/user.entity.js";
+import { LoginDto } from "../dto/login.dto.js";
+import { RefreshTokenDto } from "../dto/refresh.dto.js";
+import { PublicRoute } from "../../../common/decorators/public.decorator.js";
 
 // /auth/
 @PublicRoute()

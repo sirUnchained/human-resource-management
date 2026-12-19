@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, ManyToMany, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, ManyToMany, OneToMany, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import type { Relation } from "typeorm";
 
 import { UserRolesEnum } from "../../../shared/enums/roles.enum.js";
@@ -6,6 +6,7 @@ import { RefreshToken } from "./refresh-token.entity.js";
 import { Attendance } from "../../attendance/entity/attendance.entity.js";
 import { Payroll } from "../../payroll/entity/payroll.entity.js";
 import { Permissions } from "../../permission/entity/permission.entity.js";
+import { Role } from "../../role/entity/role.entity.js";
 
 @Entity("users")
 export class User {
@@ -21,14 +22,14 @@ export class User {
     @Column({ type: "varchar", nullable: false, select: false })
     password: string;
 
-    @Column({ type: "enum", enum: UserRolesEnum, default: UserRolesEnum.EMPLOYEE })
-    role: UserRolesEnum;
-
     @CreateDateColumn()
     createdAt: Date;
 
     @UpdateDateColumn()
     updatedAt: Date;
+
+    @OneToOne(() => Role)
+    role: Relation<Role>;
 
     @OneToMany(() => RefreshToken, refreshToken => refreshToken.user, { onDelete: "CASCADE" })
     refreshTokens: Relation<RefreshToken[]>

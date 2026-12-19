@@ -3,11 +3,14 @@ import { Reflector } from "@nestjs/core";
 import { Observable } from "rxjs";
 import { ROLES_KEY } from "../decorators/role.decorator.js";
 import { UserRolesEnum } from "../../shared/enums/roles.enum.js";
+import { User } from "../../modules/auth/entity/user.entity.js";
 
 @Injectable()
 export class RoleGuard implements CanActivate {
     private readonly logger = new Logger();
-    constructor(private reflector: Reflector) { }
+    constructor(
+        private reflector: Reflector,
+    ) { }
 
     canActivate(context: ExecutionContext): boolean | Promise<boolean> | Observable<boolean> {
         try {
@@ -21,8 +24,9 @@ export class RoleGuard implements CanActivate {
             }
 
             // get user data from context and compare with requred roles
-            const userData = context.switchToHttp().getRequest().user;
-            const hasAccess = requiredRoles.includes(userData.role);
+            const userData = context.switchToHttp().getRequest().user as User;
+            const userRole = userData?.role?.role_name;
+            const hasAccess = requiredRoles.includes(userRole as UserRolesEnum);
             if (hasAccess) {
                 return true;
             }

@@ -5,11 +5,13 @@ import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from "@nestjs/config";
 
-import { User } from "./entity/user.entity.js";
-import { RefreshToken } from "./entity/refresh-token.entity.js";
-import { RegisterUserDto } from "./dto/register.dto.js";
-import { IRefreshToken } from "./types/auth-response.types.js";
-import { UserRolesEnum } from "../../shared/enums/roles.enum.js";
+import { User } from "../entity/user.entity.js";
+import { RefreshToken } from "../entity/refresh-token.entity.js";
+import { RegisterUserDto } from "../dto/register.dto.js";
+import { IRefreshToken } from "../types/auth-response.types.js";
+import { UserRolesEnum } from "../../../shared/enums/roles.enum.js";
+import { Role } from "../../role/entity/role.entity.js";
+import { Permissions } from "../../permission/entity/permission.entity.js";
 
 @Injectable()
 export class AuthService {
@@ -18,7 +20,9 @@ export class AuthService {
 
     constructor(
         @InjectRepository(User) private readonly userRepo: Repository<User>,
+        @InjectRepository(Role) private readonly roleRepo: Repository<Role>,
         @InjectRepository(RefreshToken) private readonly refreshTokenRepo: Repository<RefreshToken>,
+        @InjectRepository(Permissions) private readonly permissionRepo: Repository<Permissions>,
         private readonly jwtService: JwtService,
         private readonly configService: ConfigService
     ) { }
@@ -51,13 +55,26 @@ export class AuthService {
         const { email, mobile, password } = registerDTO;
 
         try {
-            // count users, first user is manager
+            // count users, first user is manager (subsequent users are employees) and has full permissions
             const userCount = await this.userRepo.count();
-            const role = userCount === 0 ? UserRolesEnum.MANAGER : UserRolesEnum.EMPLOYEE;
+            const roleName = userCount === 0 ? UserRolesEnum.MANAGER : UserRolesEnum.EMPLOYEE;
+
+            const role = await this.roleRepo.findOne({ where: { role_name: roleName } });
+            if (!role) {
+                throw new NotFoundException(`Role '${roleName}' not found.`);
+            }
+
+            const permissions: Permissions[] = [];
+            if (userCount === 0) {
+                const permissionsInDatabase = await this.permissionRepo.find();
+                for (const per of permissionsInDatabase) {
+                    permissions.push(per);
+                }
+            }
 
             // hash password and create new user
             const hashedPass = await bcrypt.hash(password, 10);
-            const newUser = this.userRepo.create({ email, mobile, password: hashedPass, role });
+            const newUser = this.userRepo.create({ email, mobile, password: hashedPass, role, permissions });
             await this.userRepo.save(newUser);
 
             // replace password
@@ -84,6 +101,7 @@ export class AuthService {
             const user = await this.userRepo.createQueryBuilder("users")
                 .select("users")
                 .addSelect("users.password") // this selects password
+                .leftJoinAndSelect("users.role", "role") // load the user's role relation
                 .where("users.mobile = :mobile", { mobile })
                 .getOne();
             if (!user) {
@@ -230,7 +248,10 @@ export class AuthService {
 
     async findUserById(userId: number): Promise<User> {
         try {
-            const user = await this.userRepo.findOneBy({ id: userId });
+            const user = await this.userRepo.findOne({
+                where: { id: userId },
+                relations: { role: true },
+            });
             if (!user) {
                 throw new NotFoundException("User not found.");
             }

@@ -1,7 +1,7 @@
 import { Injectable, InternalServerErrorException, Logger, UnauthorizedException } from "@nestjs/common";
 import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt";
-import { AuthService } from "../auth.service.js";
+import { AuthService } from "../services/auth.service.js";
 import { ConfigService } from "@nestjs/config";
 
 @Injectable()

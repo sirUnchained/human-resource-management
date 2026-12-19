@@ -13,15 +13,15 @@ Table Roles {
     updated_at      timestamp 
 }
 
-Table Permissions_Roles {
-    id              int [pk, increment]
-    permission_id   int
-    role_id         int
+// Table Permissions_Roles {
+//     id              int [pk, increment]
+//     permission_id   int
+//     role_id         int
     
-    indexes {
-        (permission_id, role_id) [unique]
-    }
-}
+//     indexes {
+//         (permission_id, role_id) [unique]
+//     }
+// }
 
 Table Users {
     id              int [pk, increment]
@@ -95,7 +95,7 @@ Ref: Attendances.user_id > Users.id
 Ref: Payrolls.user_id > Users.id
 
 Ref: Users.role_id - Roles.id
-Ref: Permissions_Roles.role_id > Roles.id
-Ref: Permissions_Roles.permission_id > Permissions.id
+// Ref: Permissions_Roles.role_id > Roles.id
+// Ref: Permissions_Roles.permission_id > Permissions.id
 Ref: Permissions_Users.user_id > Users.id
 Ref: Permissions_Users.permission_id > Permissions.id
