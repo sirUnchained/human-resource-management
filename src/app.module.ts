@@ -7,6 +7,7 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { LoggerModule } from "./shared/modules/logger/logger.module.js";
 import { AttendanceModule } from "./modules/attendance/attendance.module.js";
 import { PayRollModule } from "./modules/payroll/payroll.module.js";
+import { PermissionModule } from "./modules/permission/permission.module.js";
 
 
 @Module({
@@ -48,6 +49,8 @@ import { PayRollModule } from "./modules/payroll/payroll.module.js";
     AttendanceModule,
 
     PayRollModule,
+
+    PermissionModule
 
   ],
 })

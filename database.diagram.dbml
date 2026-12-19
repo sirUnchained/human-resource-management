@@ -1,0 +1,101 @@
+Table Permissions {
+    id              int          [pk, increment]
+    permission      varchar(512) [unique]
+    created_at      timestamp
+    updated_at      timestamp 
+}
+
+Table Roles {
+    id              int [pk, increment]
+    role_name       varchar(128) [unique]
+    scope           role_scope
+    created_at      timestamp
+    updated_at      timestamp 
+}
+
+Table Permissions_Roles {
+    id              int [pk, increment]
+    permission_id   int
+    role_id         int
+    
+    indexes {
+        (permission_id, role_id) [unique]
+    }
+}
+
+Table Users {
+    id              int [pk, increment]
+    email           varchar(255) [not null, unique]
+    mobile          varchar(11) [not null, unique]
+    password        varchar [not null]
+    role_id         int
+    created_at      timestamp
+    updated_at      timestamp
+}
+
+Table Permissions_Users {
+    id              int [pk, increment]
+    permission_id   int
+    user_id         int
+
+    indexes {
+        (permission_id, user_id) [unique]
+    }
+}
+
+Table RefreshTokens {
+    id int [pk, increment]
+    tokenHash varchar [unique]
+    created_at timestamp
+    revoked_at timestamp [null]
+    user_id int
+}
+
+Table Departments {
+    id int [pk, increment]
+    name varchar(256) [not null]
+    description varchar(512) [not null]
+    created_at timestamp
+    updated_at timestamp
+}
+
+Table Attendances {
+    id int [pk, increment]
+    checkInTime timestamp [null]
+    checkOutTime timestamp [null]
+    j_date varchar(10) [not null]
+    notes text [null]
+    created_at timestamp
+    updated_at timestamp
+    user_id int
+}
+
+Table Payrolls {
+    id int [pk, increment]
+    salaryPeriod varchar(7) [not null]
+    baseSalary int [not null]
+    bonuses int [not null]
+    deduction int [not null]
+    totalAmount int [not null]
+    status PayrollStatusEnum
+    notes text [null]
+    paymentDate date [null]
+    created_at timestamp
+    updated_at timestamp
+    user_id int
+}
+
+enum PayrollStatusEnum {
+    pending
+    paid
+}
+
+Ref: RefreshTokens.user_id > Users.id
+Ref: Attendances.user_id > Users.id
+Ref: Payrolls.user_id > Users.id
+
+Ref: Users.role_id - Roles.id
+Ref: Permissions_Roles.role_id > Roles.id
+Ref: Permissions_Roles.permission_id > Permissions.id
+Ref: Permissions_Users.user_id > Users.id
+Ref: Permissions_Users.permission_id > Permissions.id

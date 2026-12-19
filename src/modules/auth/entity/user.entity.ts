@@ -1,10 +1,11 @@
-import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, ManyToMany, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import type { Relation } from "typeorm";
 
 import { UserRolesEnum } from "../../../shared/enums/roles.enum.js";
 import { RefreshToken } from "./refresh-token.entity.js";
 import { Attendance } from "../../attendance/entity/attendance.entity.js";
 import { Payroll } from "../../payroll/entity/payroll.entity.js";
+import { Permissions } from "../../permission/entity/permission.entity.js";
 
 @Entity("users")
 export class User {
@@ -37,4 +38,7 @@ export class User {
 
     @OneToMany(() => Payroll, payroll => payroll.user)
     payrolls: Relation<Payroll[]>
+
+    @ManyToMany(() => Permissions, permission => permission.users)
+    permissions: Relation<Permissions[]>
 }
