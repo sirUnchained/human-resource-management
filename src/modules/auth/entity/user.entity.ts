@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, ManyToMany, OneToMany, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToMany, OneToMany, OneToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import type { Relation } from "typeorm";
 
 import { UserRolesEnum } from "../../../shared/enums/roles.enum.js";
@@ -29,6 +29,7 @@ export class User {
     updatedAt: Date;
 
     @OneToOne(() => Role)
+    @JoinColumn()
     role: Relation<Role>;
 
     @OneToMany(() => RefreshToken, refreshToken => refreshToken.user, { onDelete: "CASCADE" })
