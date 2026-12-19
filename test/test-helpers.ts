@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import * as bcrypt from "bcrypt";
 
 import { User } from "../src/modules/auth/entity/user.entity.js";
+import { Role } from "../src/modules/role/entity/role.entity.js";
 import { Payroll } from "../src/modules/payroll/entity/payroll.entity.js";
 import { Attendance } from "../src/modules/attendance/entity/attendance.entity.js";
 import { UserRolesEnum } from "../src/shared/enums/roles.enum.js";
@@ -26,6 +27,23 @@ interface TokenResult {
 }
 
 /**
+ * Resolves the persisted Role entity for the given role name. Roles are
+ * inserted by the seeder on app bootstrap.
+ */
+export async function resolveRole(
+    datasource: DataSource,
+    roleName: UserRolesEnum,
+): Promise<Role> {
+    const role = await datasource
+        .getRepository(Role)
+        .findOne({ where: { role_name: roleName } });
+    if (!role) {
+        throw new Error(`Role '${roleName}' does not exist in the database.`);
+    }
+    return role;
+}
+
+/**
  * Creates a user directly in the database (no password.select issues) and
  * returns their id + a valid access token obtained through the real auth flow.
  */
@@ -34,11 +52,12 @@ export async function createUserWithToken(
     datasource: DataSource,
     role: UserRolesEnum,
 ): Promise<TokenResult> {
+    const roleEntity = await resolveRole(datasource, role);
     const user = await datasource.getRepository(User).save({
         email: uniqueEmail(),
         mobile: uniqueMobile(),
         password: await bcrypt.hash(TEST_PASSWORD, 10),
-        role,
+        role: roleEntity,
     });
 
     const loginRes = await request(app.getHttpServer())

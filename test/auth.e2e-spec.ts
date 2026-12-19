@@ -59,7 +59,7 @@ describe("Auth (e2e)", () => {
             expect(res.body.data).toMatchObject({ email, mobile });
             expect(res.body.data.password).toBe("");
 
-            await cleanupUser(res.body.data.id);
+            await cleanupUser(datasource, res.body.data.id);
         });
 
         it("returns 400 when a mobile is already registered", async () => {

@@ -15,6 +15,7 @@ import { User } from "../src/modules/auth/entity/user.entity.js";
 import { UserRolesEnum } from "../src/shared/enums/roles.enum.js";
 import request from "supertest";
 import { Attendance } from "../src/modules/attendance/entity/attendance.entity.js";
+import { resolveRole } from "./test-helpers.js";
 
 describe("Attendance (e2e)", () => {
     let app: INestApplication<App>;
@@ -46,8 +47,15 @@ describe("Attendance (e2e)", () => {
 
     afterAll(async () => {
         // clean up attendances AND the users this spec created
-        await datasource.getRepository(Attendance).delete({ user: { id: employeeId } });
-        await datasource.getRepository(User).delete({ id: employeeId });
+        if (employeeId) {
+            await datasource
+                .getRepository(Attendance)
+                .createQueryBuilder()
+                .delete()
+                .where("userId = :id", { id: employeeId })
+                .execute();
+            await datasource.getRepository(User).delete({ id: employeeId });
+        }
         await app.close();
     });
 
@@ -60,7 +68,7 @@ describe("Attendance (e2e)", () => {
             mobile: `09${randomUUID().slice(0, 9)}`, // unique mobile
             password: hashed,
             email,
-            role: UserRolesEnum.EMPLOYEE,
+            role: await resolveRole(datasource, UserRolesEnum.EMPLOYEE),
         });
         const saved = await datasource.getRepository(User).save(user);
         employeeId = saved.id;

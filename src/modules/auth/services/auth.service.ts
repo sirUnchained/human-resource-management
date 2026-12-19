@@ -217,9 +217,9 @@ export class AuthService {
             Object.assign(user, { password: "" });
             return { accessToken: accessTokenString, refreshToken: refreshTokenString, user };
         } catch (error: any) {
-            if (error.message.includes("jwt malformed")) {
+            if (error.message.includes("jwt malformed") || error.message.includes("expired")) {
                 this.logger.debug(error);
-                throw new BadRequestException("The refresh token is not valid");
+                throw new BadRequestException("The refresh token is not valid or expired");
             }
 
             if (error instanceof UnauthorizedException) {
