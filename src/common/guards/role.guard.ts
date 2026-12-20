@@ -11,7 +11,6 @@ export class RoleGuard implements CanActivate {
 
     constructor(
         private readonly reflector: Reflector,
-        private readonly authService: AuthService,
     ) { }
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -27,11 +26,7 @@ export class RoleGuard implements CanActivate {
 
             // get user id from the request
             const request = context.switchToHttp().getRequest();
-            const userId = request.user?.id;
-
-            // fetch the user (and their role) from the database by id
-            const user = await this.authService.findUserById(userId);
-            const userRole = user?.role?.role_name as UserRolesEnum | undefined;
+            const userRole = request.user?.role?.role_name as UserRolesEnum | undefined;
 
             // compare fetched role with required roles
             if (userRole && requiredRoles.includes(userRole)) {
@@ -49,4 +44,5 @@ export class RoleGuard implements CanActivate {
             throw new InternalServerErrorException("Something went wrong.");
         }
     }
+
 }

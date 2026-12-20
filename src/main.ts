@@ -31,8 +31,8 @@ async function bootstrap() {
   app.setGlobalPrefix("api/v1");
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
   app.useGlobalPipes(new ValidationPipe());
-  app.useGlobalGuards(new JwtAuthGuard(reflector));
-  app.useGlobalGuards(new RoleGuard(reflector, authService));
+  app.useGlobalGuards(new JwtAuthGuard(reflector, authService));
+  app.useGlobalGuards(new RoleGuard(reflector));
   app.useGlobalInterceptors(new TransformResponseInterceptor());
 
   // if it is development then use swagger
