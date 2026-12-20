@@ -82,14 +82,13 @@ export class AuthService {
             Object.assign(newUser, { password: "" });
             return newUser;
         } catch (error: any) {
-
             // check if the error is from unique indexes
-            // if (this.isUniqueViolation(error)) {
-            //     this.logger.debug("A new register stopped tho to duplicated fields.");
-            //     throw new BadRequestException(
-            //         "A user with this email or mobile number already exists.",
-            //     );
-            // }
+            if (this.isUniqueViolation(error)) {
+                this.logger.debug("A new register stopped tho to duplicated fields.");
+                throw new BadRequestException(
+                    "A user with this email or mobile number already exists.",
+                );
+            }
 
             this.logger.error(error);
             throw new InternalServerErrorException("something went wrong.");
