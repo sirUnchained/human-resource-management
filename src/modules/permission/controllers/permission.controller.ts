@@ -23,6 +23,7 @@ import { CreatePermissionDto } from "../dto/create-permission.dto.js";
 import { UpdatePermissionDto } from "../dto/update-permission.dto.js";
 import { PermissionsService } from "../services/permission.service.js";
 import { RequiredRoles } from "../../../common/decorators/role.decorator.js";
+import { AllowedPermissions } from "../../../common/decorators/permission.decorator.js";
 import { UserRolesEnum } from "../../../shared/enums/roles.enum.js";
 
 // /admin/permissions — only MANAGER (admin) users can access these routes.
@@ -46,6 +47,7 @@ export class PermissionsController {
     @ApiForbiddenResponse({
         description: "Only users with the manager role can access this route.",
     })
+    @AllowedPermissions("permission:create")
     @Post()
     async create(
         @Body() createPermissionDto: CreatePermissionDto,
@@ -66,6 +68,7 @@ export class PermissionsController {
     @ApiForbiddenResponse({
         description: "Only users with the manager role can access this route.",
     })
+    @AllowedPermissions("permission:read")
     @Get()
     async findAll(): Promise<Permissions[]> {
         return await this.permissionsService.findAll();
@@ -86,6 +89,7 @@ export class PermissionsController {
     @ApiForbiddenResponse({
         description: "Only users with the manager role can access this route.",
     })
+    @AllowedPermissions("permission:read")
     @Get(":id")
     async findOne(
         @Param("id", ParseIntPipe) id: number,
@@ -109,6 +113,7 @@ export class PermissionsController {
     @ApiForbiddenResponse({
         description: "Only users with the manager role can access this route.",
     })
+    @AllowedPermissions("permission:update")
     @Patch(":id")
     async update(
         @Param("id", ParseIntPipe) id: number,
@@ -131,6 +136,7 @@ export class PermissionsController {
     @ApiForbiddenResponse({
         description: "Only users with the manager role can access this route.",
     })
+    @AllowedPermissions("permission:delete")
     @Delete(":id")
     async remove(
         @Param("id", ParseIntPipe) id: number,

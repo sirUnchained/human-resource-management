@@ -9,6 +9,7 @@ import { JwtAuthGuard } from './common/guards/jwt.guard.js';
 import { RoleGuard } from './common/guards/role.guard.js';
 import { TransformResponseInterceptor } from './common/interceptors/transform.interceptor.js';
 import { AuthService } from './modules/auth/services/auth.service.js';
+import { PermissionGuard } from './common/guards/permission.guard.js';
 
 async function bootstrap() {
   // variables
@@ -33,6 +34,7 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe());
   app.useGlobalGuards(new JwtAuthGuard(reflector, authService));
   app.useGlobalGuards(new RoleGuard(reflector));
+  app.useGlobalGuards(new PermissionGuard(reflector));
   app.useGlobalInterceptors(new TransformResponseInterceptor());
 
   // if it is development then use swagger

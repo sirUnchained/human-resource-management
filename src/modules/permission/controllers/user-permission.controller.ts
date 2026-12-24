@@ -21,6 +21,7 @@ import { Permissions } from "../entity/permission.entity.js";
 import { GrantPermissionsDto } from "../dto/grant.permissions.dto.js";
 import { UserPermissionsService } from "../services/user-permission.service.js";
 import { RequiredRoles } from "../../../common/decorators/role.decorator.js";
+import { AllowedPermissions } from "../../../common/decorators/permission.decorator.js";
 import { UserRolesEnum } from "../../../shared/enums/roles.enum.js";
 
 // /admin/users/:userId/permissions ... only MANAGER (admin) users can access.
@@ -49,6 +50,7 @@ export class UserPermissionsController {
     @ApiForbiddenResponse({
         description: "Only users with the manager role can access this route.",
     })
+    @AllowedPermissions("permission:update")
     @Post()
     async grant(
         @Param("userId", ParseIntPipe) userId: number,
@@ -73,6 +75,7 @@ export class UserPermissionsController {
     @ApiForbiddenResponse({
         description: "Only users with the manager role can access this route.",
     })
+    @AllowedPermissions("permission:read")
     @Get()
     async getPermissions(
         @Param("userId", ParseIntPipe) userId: number,
@@ -96,6 +99,7 @@ export class UserPermissionsController {
     @ApiForbiddenResponse({
         description: "Only users with the manager role can access this route.",
     })
+    @AllowedPermissions("permission:update")
     @Delete(":permissionId")
     async revokeOne(
         @Param("userId", ParseIntPipe) userId: number,

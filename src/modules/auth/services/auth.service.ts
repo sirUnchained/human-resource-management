@@ -250,7 +250,7 @@ export class AuthService {
         try {
             const user = await this.userRepo.findOne({
                 where: { id: userId },
-                relations: { role: true },
+                relations: { role: true, permissions: true },
             });
             if (!user) {
                 throw new NotFoundException("User not found.");

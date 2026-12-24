@@ -1,0 +1,12 @@
+version: '0.0.'
+
+services:
+  postgres:
+    container_name: pg-hrm-nestjs
+    restart: always
+    environment:
+      - POSTGRES_PASSWORD=11111111
+      - POSTGRES_DB=hr-api
+    ports:
+      - 5432:5432
+    image: postgres:latest

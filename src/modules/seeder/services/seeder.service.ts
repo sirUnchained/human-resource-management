@@ -17,10 +17,35 @@ export class SeederService implements OnApplicationBootstrap {
     async onApplicationBootstrap() {
         // permissions
         const permissionData = [
+            // user
             'user:create',
             'user:update',
             'user:read',
             'user:delete',
+            // role
+            'role:create',
+            'role:update',
+            'role:read',
+            'role:delete',
+            // permission
+            'permission:create',
+            'permission:update',
+            'permission:read',
+            'permission:delete',
+            // department
+            'department:create',
+            'department:update',
+            'department:read',
+            'department:delete',
+            // attendance
+            'attendance:create',
+            'attendance:update',
+            'attendance:read',
+            // payroll
+            'payroll:create',
+            'payroll:update',
+            'payroll:read',
+            'payroll:delete',
         ];
 
         for (const permissionName of permissionData) {
