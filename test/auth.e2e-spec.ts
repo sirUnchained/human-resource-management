@@ -54,7 +54,7 @@ describe("Auth (e2e)", () => {
 
             const res = await request(app.getHttpServer())
                 .post("/api/v1/auth/register")
-                .send({ email, mobile, password: "11111111" })
+                .send({ email, mobile, password: "11111111", permissions: [1, 2, 3] })
                 .expect(201);
 
             expect(res.body.success).toBe(true);
