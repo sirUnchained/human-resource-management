@@ -4,6 +4,8 @@ import { In, IsNull, QueryFailedError, Repository } from "typeorm";
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from "@nestjs/config";
+import { v4 as uuidv4 } from "uuid";
+
 
 import { User } from "../entity/user.entity.js";
 import { RefreshToken } from "../entity/refresh-token.entity.js";
@@ -47,6 +49,7 @@ export class AuthService {
         const refreshTokenString = this.jwtService.sign(refreshTokenPayload, {
             secret: this.configService.get('JWT_REFRESH_SECRET'),
             expiresIn: this.configService.get('JWT_REFRESH_EXPIRE'),
+            jwtid: uuidv4(), // makes each refresh token unique 
         });
 
         return { accessTokenString, refreshTokenString }
@@ -146,11 +149,8 @@ export class AuthService {
             const refreshTokenPayload = { sub: user.id };
             const { accessTokenString, refreshTokenString } = this.generateAccessRefreshTokens(accessTokenPayload, refreshTokenPayload);
 
-            // hashing refresh token
-            const refreshTokenHashed = await bcrypt.hash(refreshTokenString, 10);
-
             // save to database
-            const refreshToken = this.refreshTokenRepo.create({ tokenHash: refreshTokenHashed, user: user });
+            const refreshToken = this.refreshTokenRepo.create({ tokenHash: refreshTokenString, user: user });
             await this.refreshTokenRepo.save(refreshToken);
 
             Object.assign(user, { password: "" });
@@ -189,7 +189,7 @@ export class AuthService {
             let user: User | undefined;
             let matchedRow: RefreshToken | undefined;
             for (const stored of storedTokens) {
-                if (await bcrypt.compare(providedRefreshToken, stored.tokenHash)) {
+                if (providedRefreshToken === stored.tokenHash) {
                     user = stored.user;
                     matchedRow = stored;
                     break;
@@ -210,10 +210,9 @@ export class AuthService {
                     { sub: user.id },
                 );
 
-            const refreshTokenHashed = await bcrypt.hash(refreshTokenString, 10);
             await this.refreshTokenRepo.save(
                 this.refreshTokenRepo.create({
-                    tokenHash: refreshTokenHashed,
+                    tokenHash: refreshTokenString,
                     user,
                 }),
             );
