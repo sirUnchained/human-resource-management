@@ -1,10 +1,15 @@
 import {
+    ArrayNotEmpty,
+    IsArray,
     IsEmail,
     IsEnum,
+    IsInt,
     IsOptional,
     IsString,
     Length,
+    Max,
     MaxLength,
+    Min,
     MinLength,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -51,4 +56,16 @@ export class RegisterUserDto {
     @IsOptional()
     @IsEnum(UserRolesEnum)
     role?: UserRolesEnum;
+
+    @ApiProperty({
+        description: "The user's permission IDs.",
+        type: [Number],
+        example: [1, 2, 3],
+    })
+    @IsArray()
+    @ArrayNotEmpty({ message: "permissions must not be empty" })
+    @IsInt({ each: true, message: "each permission must be an integer" })
+    @Min(0, { each: true, message: "permissions cannot be negative" })
+    @Max(0xffffffff, { each: true, message: "permissions must fit in uint32" })
+    permissions: number[];
 }

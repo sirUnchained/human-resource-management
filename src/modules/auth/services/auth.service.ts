@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException, InternalServerErrorException, Logger, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { IsNull, QueryFailedError, Repository } from "typeorm";
+import { In, IsNull, QueryFailedError, Repository } from "typeorm";
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from "@nestjs/config";
@@ -53,7 +53,7 @@ export class AuthService {
     }
 
     async register(registerDTO: RegisterUserDto): Promise<User> {
-        const { email, mobile, password } = registerDTO;
+        const { email, mobile, password, permissions: input_permissions } = registerDTO;
 
         try {
             // count users, first user is manager (subsequent users are employees) and has full permissions
@@ -68,6 +68,11 @@ export class AuthService {
             const permissions: Permissions[] = [];
             if (userCount === 0) {
                 const permissionsInDatabase = await this.permissionRepo.find();
+                for (const per of permissionsInDatabase) {
+                    permissions.push(per);
+                }
+            } else {
+                const permissionsInDatabase = await this.permissionRepo.find({ where: { id: In(input_permissions) } });
                 for (const per of permissionsInDatabase) {
                     permissions.push(per);
                 }
